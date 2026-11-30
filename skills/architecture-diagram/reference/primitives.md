@@ -84,8 +84,8 @@ For a tool list or a set of steps, one chip per group, lines 15 apart:
 ```html
 <rect class="chip" x="276" y="458" width="158.5" height="92" rx="7"/>
 <text class="ct m" x="355.25" y="479">Read</text>
-<text class="cs m" x="355.25" y="497">km_search · km_read</text>
-<text class="cs m" x="355.25" y="512">km_read_around</text>
+<text class="cs m" x="355.25" y="497">search · read_page</text>
+<text class="cs m" x="355.25" y="512">read_around</text>
 ```
 
 - Title baseline chip y+21; first line y+39; each next line +15; height ≥ 39 + 15·(n−1) + 8.
