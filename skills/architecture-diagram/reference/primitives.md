@@ -47,6 +47,8 @@ empty band at the bottom (last zone ends 4–20 units above the viewBox bottom).
 
 - Text x = box x + width/2. Title baseline ≈ y+24 (58-tall box) to y+30 (72-tall).
   Subtitle baseline = title + 19. Each extra subtitle line: +17.
+  For any line count n ≥ 1: title baseline = y + h/2 − (19 + 17·(n−1))/2 + 5
+  (svgkit's `box()` uses this).
 - Heights: 58 (title + 1 line), 62–72 (roomier), +17 per extra line.
 - Width: fit the longest line. Rough text width ≈ 0.55 × font-size × characters
   (13.5px title ≈ 7.4/char, 11.5px subtitle ≈ 6.3/char). Keep 14+ units of side padding.
@@ -74,6 +76,57 @@ Same text rules as a box. Use on 1–3 boxes per diagram, never more.
   chip width = (parent width − 20 − 8 × (n−1)) / n.
 - Chip title baseline ≈ chip y+27, subtitle +18.
 - Say how the chips relate in the parent title ("one chosen per task", "up to 20 active").
+
+## Chip list: a titled group of short lines
+
+For a tool list or a set of steps, one chip per group, lines 15 apart:
+
+```html
+<rect class="chip" x="276" y="458" width="158.5" height="92" rx="7"/>
+<text class="ct m" x="355.25" y="479">Read</text>
+<text class="cs m" x="355.25" y="497">km_search · km_read</text>
+<text class="cs m" x="355.25" y="512">km_read_around</text>
+```
+
+- Title baseline chip y+21; first line y+39; each next line +15; height ≥ 39 + 15·(n−1) + 8.
+- More than six tools: group them by purpose (Find, Read, Tables) instead of one chip each.
+
+## Icon tile: what kind of thing a box is
+
+A 22-unit tile on the box's top edge, 12 in from its right side (14 above the edge, 8
+inside), holding a 16-unit icon from the page's sprite:
+
+```html
+<!-- once per page, before <main>: only the symbols the page uses (svgkit.sprite) -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs><!-- gradients the Azure icons reference --></defs>
+  <symbol id="ic-pg" viewBox="0 0 18 18">…</symbol>
+  <symbol id="g-plug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">…</g></symbol>
+</svg>
+
+<!-- on a box at x, y, width w: tile at (x+w−34, y−14) -->
+<rect class="tile" x="786" y="192" width="22" height="22" rx="6"/>
+<use href="#ic-aca" x="789" y="195" width="16" height="16"/>            <!-- Azure: own colours -->
+<rect class="tile-hot" x="1130" y="192" width="22" height="22" rx="6"/>   <!-- on a .hot box -->
+<use href="#g-plug" class="gi" x="1133" y="195" width="16" height="16"/> <!-- glyph: ink -->
+```
+
+CSS (add to the style block when a page has icons; svgkit adds it):
+
+```css
+.tile { fill: var(--box); stroke: var(--line); stroke-width: 1; }
+.tile-hot { fill: var(--box); stroke: var(--accent); stroke-width: 1.3; }
+.gi { color: var(--ink); }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+```
+
+- Copy symbols from `assets/icons.svg`, with every gradient an Azure symbol references.
+  Keep the sprite `position: absolute` with zero size, never `display: none`: hidden
+  that way, browsers drop the gradients and the Azure icons render flat.
+- Keep 8 units between the tile and anything above it: a zone label's baseline must be
+  at least 17 above the box top, so the first box in a zone starts at zone y + 40 when
+  its right end sits under the zone label or note.
+- Nothing else goes in the box's top-right 40 × 20: no edge endpoint, no label.
 
 ## Group: related boxes that are not a deployment boundary
 
@@ -104,6 +157,10 @@ Same text rules as a box. Use on 1–3 boxes per diagram, never more.
 - Avoid crossing other edges. If one must cross a zone border, draw a halo first:
   `<line class="halo" x1="376" y1="576" x2="364" y2="576"/>`.
 - Parallel edges between the same two columns: ≥ 60 apart vertically.
+
+Halos: an edge that crosses a zone border gets a short halo first at that point, one
+per border crossed (a line into a zone inside a zone crosses two). svgkit's `edge(...,
+halos=[x1, x2])` draws them.
 
 ## Edge labels
 
@@ -156,3 +213,25 @@ title instead of a box:
 <text class="t" x="1108" y="122">LiteLLM</text>
 <text class="t" x="1108" y="140">gateway</text>
 ```
+
+## Theme switch (page header, not inside the SVG)
+
+Every page has it beside the `h1`. Copy both parts from `template.html` unchanged; the
+styles are already in the template's `<style>` block (`.page-head`, `.theme-switch`).
+
+```html
+<div class="page-head">
+  <h1>How <system> fits together</h1>
+  <!-- theme switch -->
+  <div class="theme-switch" role="group" aria-label="Colour theme">
+    <button type="button" data-set-theme="auto" aria-pressed="true">Auto</button>
+    <button type="button" data-set-theme="light" aria-pressed="false">Light</button>
+    <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+  <!-- /theme switch -->
+</div>
+```
+
+The script goes just before `</body>` (or at the end of the page content); it is the block
+between `<!-- theme switch script -->` and `<!-- /theme switch script -->` in the template.
+Auto removes `data-theme`; Light and Dark set it on `<html>`; the pressed button follows.

@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en" data-accent="orange">
 <!-- Template for the architecture-diagram skill. A finished, real page: copy it,
-     keep the <style> block as is, and replace the content. -->
+     keep the style block and the theme switch (markup and script) as they are,
+     and replace the content. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,6 +85,16 @@
   .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .hint { display: none; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
 
+  /* Theme switch beside the title. Auto removes data-theme so the page follows the
+     viewer's system; Light and Dark set it on <html>. Neutral colours only. */
+  .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+  .page-head h1 { flex: 1 1 520px; min-width: 0; }
+  .theme-switch { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--soft); border-radius: 999px; background: var(--zone); }
+  .theme-switch button { font: inherit; font-size: 13px; line-height: 1; padding: 7px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+  .theme-switch button:hover { color: var(--ink); }
+  .theme-switch button[aria-pressed="true"] { background: var(--box); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+  .theme-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
   /* SVG shapes */
   svg { display: block; width: 100%; height: auto; color: var(--ink); }
   svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink); }
@@ -137,7 +148,8 @@
   }
   @media (max-width: 640px) {
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    table, tbody, tr, td { display: block; width: auto; }
+    table, tbody, tr, th, td { display: block; width: auto; }
+    table { position: relative; overflow: hidden; }   /* keeps the hidden header from widening the page */
     tr { padding: 12px 0; border-bottom: 1px solid var(--soft); }
     td, td:first-child, td:nth-child(2), td:nth-child(3) { width: auto; padding: 0 0 4px; border: 0; }
     td:first-child::before { content: "Connection "; color: var(--muted); font-weight: 500; }
@@ -148,7 +160,7 @@
     main { max-width: none; padding: 0; }
     .scroll { overflow: visible; }
     .scroll svg { width: 100%; }
-    .hint { display: none !important; }
+    .hint, .theme-switch { display: none !important; }
     figure, tr { break-inside: avoid; }
     h2 { break-after: avoid; }
   }
@@ -156,7 +168,16 @@
 </head>
 <body>
 <main>
-  <h1>How LLM Harness fits together</h1>
+  <div class="page-head">
+    <h1>How LLM Harness fits together</h1>
+    <!-- theme switch -->
+    <div class="theme-switch" role="group" aria-label="Colour theme">
+      <button type="button" data-set-theme="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-set-theme="light" aria-pressed="false">Light</button>
+      <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+    <!-- /theme switch -->
+  </div>
   <p class="lede">A message starts in the browser, runs through a harness inside Azure App Service, reaches the models through LiteLLM, and runs code on a separate Azure VM.</p>
 
   <h2>The whole system</h2>
@@ -434,5 +455,28 @@
     Reflects the code at commit <code>ea543ad</code>, with live image <code>58a81d4f</code>, on 4 November 2026. Optional connections not drawn: TinyFish for web pages and web agents, Microsoft sign-in and documents, managed PostgreSQL and Blob storage.
   </footer>
 </main>
+<!-- theme switch script -->
+<script>
+  /* Auto follows the viewer's system (no data-theme); Light and Dark set data-theme on
+     <html>. A data-theme already on the page is the starting choice. The choice is
+     remembered in this browser when storage is allowed, and the page works without it. */
+  (() => {
+    const root = document.documentElement, KEY = "architecture-diagram-theme";
+    const buttons = document.querySelectorAll("[data-set-theme]");
+    const apply = (mode) => {
+      if (mode === "light" || mode === "dark") root.setAttribute("data-theme", mode);
+      else root.removeAttribute("data-theme");
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === mode)));
+    };
+    let mode = root.getAttribute("data-theme") || "auto";
+    try { mode = localStorage.getItem(KEY) || mode; } catch (e) { /* storage blocked */ }
+    apply(mode);
+    buttons.forEach((b) => b.addEventListener("click", () => {
+      apply(b.dataset.setTheme);
+      try { localStorage.setItem(KEY, b.dataset.setTheme); } catch (e) { /* storage blocked */ }
+    }));
+  })();
+</script>
+<!-- /theme switch script -->
 </body>
 </html>
