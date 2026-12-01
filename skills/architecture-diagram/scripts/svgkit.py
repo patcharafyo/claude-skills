@@ -264,10 +264,14 @@ class Diagram:
 
 # ── icons ──────────────────────────────────────────────────────────────
 def sprite(used):
-    """A hidden <svg> holding only the icons in `used`, plus the gradients they reference."""
+    """A hidden <svg> holding only the icons in `used`, plus the gradients, clip paths and masks they reference."""
     src = open(os.path.join(SKILL, "assets", "icons.svg"), encoding="utf-8").read()
     defs_m = re.search(r"<defs>(.*?)</defs>", src, re.S)
-    grads = re.findall(r"(<(linearGradient|radialGradient)\b[^>]*\bid=\"([^\"]+)\".*?</\2>)",
+    # Shared defs an icon can reference: gradients, clip paths and masks. A gradient is either
+    # self-closing (<linearGradient … href="#other"/>) or has a closing tag. Matching only the
+    # closing-tag form let a self-closing one swallow the next gradient (ic-openai and ic-queue
+    # lost their fill), and leaving out clipPath dropped ic-entapp's clip.
+    grads = re.findall(r"(<(linearGradient|radialGradient|clipPath|mask)\b[^>]*?\bid=\"([^\"]+)\"[^>]*?(?:/>|>.*?</\2>))",
                        defs_m.group(1) if defs_m else "", re.S)
     syms, refs = [], set()
     for ic in sorted(used):
