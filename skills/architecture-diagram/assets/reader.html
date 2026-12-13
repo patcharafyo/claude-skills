@@ -1,0 +1,366 @@
+<style>
+/* palette */
+#arch3{font:16px/1.5 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--page);max-width:1320px;margin:auto;padding:clamp(12px,3vw,42px);overflow-wrap:anywhere;--hair:1px solid var(--line)}
+#arch3 *{box-sizing:border-box}
+#arch3 [hidden]{display:none!important}
+#arch3 :is(h1,h2,h3,p,figure,dl){margin:0}
+#arch3 h1{font-size:clamp(26px,3.5vw,42px);line-height:1.14;letter-spacing:-.022em}
+#arch3 h2{font-size:1.26rem;letter-spacing:-.02em}
+#arch3 h3{font-size:1rem}
+#arch3 .row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#arch3 .spread{justify-content:space-between}
+#arch3 .stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#arch3 .meta{font-size:13px;letter-spacing:.055em;text-transform:uppercase;font-weight:650;color:var(--accent)}
+#arch3 .muted,#arch3 small{color:var(--muted);font-size:.9rem}
+#arch3 .lead{color:var(--muted);max-width:86ch;margin-top:12px}
+#arch3 :is(select,button,input){font:inherit;color:var(--ink);background:var(--box);border:var(--hair);border-radius:8px;padding:7px 12px;max-width:100%;min-height:40px}
+#arch3 :is(select,button){cursor:pointer;font-size:.93rem;font-weight:550}
+#arch3 button:disabled{opacity:.55;cursor:default}
+#arch3 input{accent-color:var(--accent);font-variant-numeric:tabular-nums}
+#arch3 input[type=range]{width:100%;padding:0;margin:0;cursor:pointer}
+#arch3 :is(button:hover,button[aria-pressed=true],button.on,.on td){color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+#arch3 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#arch3 nav{border-bottom:var(--hair);margin:18px 0 24px;gap:4px}
+#arch3 nav button{border:none;border-radius:0;border-bottom:3px solid transparent;background:transparent;padding:11px 16px}
+#arch3 nav button[aria-pressed=true]{background:transparent}
+#arch3 section{margin:0 0 24px}
+#arch3 .map{border:var(--hair);background:var(--zone);border-radius:14px;overflow:auto;text-align:center}
+#arch3 .map svg{display:block;max-width:none;margin:auto;font-family:inherit;color:var(--ink);height:auto}
+#arch3 .sprite{position:absolute;width:0;height:0;overflow:hidden}
+#arch3 .map text{fill:var(--ink);text-anchor:middle}
+#arch3 .map .sub{fill:var(--muted);font-size:14px}
+#arch3 .node,#arch3 .wire{cursor:pointer}
+#arch3 .node rect{fill:var(--box);stroke:var(--line)}
+#arch3 :is(.node.on,.node:hover,.node:focus) rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+#arch3 .name{font-size:17px;font-weight:650}
+#arch3 .link{fill:none;stroke:var(--muted);stroke-width:1.8}
+#arch3 .wire circle{fill:var(--box);stroke:var(--muted);stroke-width:1.5}
+#arch3 .wire text{font-size:14px;font-weight:650}
+#arch3 .wire.on .link,#arch3 .wire:hover .link{stroke:var(--accent);stroke-width:3}
+#arch3 :is(.wire.on,.wire:hover,.wire:focus) circle{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+#arch3 .running .wire.on .link{stroke-dasharray:8 5;animation:arch3flow .65s linear infinite}
+@keyframes arch3flow{to{stroke-dashoffset:-26}}
+@media(prefers-reduced-motion:reduce){#arch3 .running .wire.on .link{animation:none}}
+#arch3 .detail{border-left:3px solid var(--accent);padding:2px 0 2px 16px}
+#arch3 .detail>*+*{margin-top:6px}
+#arch3 .textbtn{font:inherit;color:var(--accent);padding:0;min-height:30px;border:none;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#arch3 .chip{border-radius:6px;padding:3px 8px;font-size:.875rem;background:var(--soft);display:inline-block}
+#arch3 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:20px}
+#arch3 .lane{border-top:2px solid var(--accent);padding-top:12px;min-width:0}
+#arch3 .lane>*+*{margin-top:10px}
+#arch3 .lane progress{display:block;accent-color:var(--accent);width:100%;height:8px}
+#arch3 .step{padding:12px;border-radius:8px;background:var(--zone)}
+#arch3 .step b,#arch3 .step span{display:block}
+#arch3 .answer{white-space:pre-line}
+#arch3 .jump{width:100%;text-align:left;margin:3px 0}
+#arch3 summary{cursor:pointer;color:var(--accent);font-weight:550}
+#arch3 table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+#arch3 td,#arch3 th{padding:12px 12px 12px 0;border-bottom:1px solid var(--soft);vertical-align:top}
+#arch3 th{font-weight:600;color:var(--muted);font-size:14px}
+#arch3 td:first-child{width:22%}
+#arch3 td small{display:block}
+#arch3 td input{width:9em}
+#arch3 .num{font-variant-numeric:tabular-nums;font-weight:650}
+#arch3 .summary{padding:14px 18px;background:var(--zone);border-radius:10px}
+#arch3 .summary strong{display:block;font-size:1.32rem}
+#arch3 footer{padding-top:14px;border-top:var(--hair);margin-top:28px}
+#arch3 .mobile{display:none}
+#arch3 .mobile button{text-align:left;width:100%;margin:3px 0}
+#arch3 .print{display:none}
+@media(max-width:820px){
+ #arch3 .mobile{display:block}
+ #arch3 .wide{display:none!important}
+ #arch3 nav button{padding:9px 8px}
+ #arch3 table,#arch3 tbody,#arch3 tr,#arch3 td{display:block;width:100%!important}
+ #arch3 thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ #arch3 td{padding:3px 0;border:0}
+ #arch3 tr{padding:10px 0;border-bottom:var(--hair)}
+ #arch3 td[data-col]:before{display:block;content:attr(data-col);color:var(--muted);font-size:.85rem}
+ #arch3 .row{gap:6px}
+}
+@media print{
+ #arch3{padding:0;max-width:none}
+ #arch3 .screen,#arch3 header .row button,#arch3 footer button{display:none!important}
+ #arch3 .print{display:block}
+ #arch3 .map{overflow:visible;break-inside:avoid}
+ #arch3 .map svg{width:100%!important;max-height:85vh}
+ #arch3 :is(h1,h2,h3){break-after:avoid}
+ #arch3 tr{break-inside:avoid}
+ #arch3 section{margin-top:20px}
+}
+</style>
+<div id="arch3">
+<!-- symbols -->
+<header>
+<div class="row spread"><div class="meta" id="stamp"></div><div class="row" id="settings"></div></div>
+<h1 id="title"></h1><p class="lead" id="summary"></p>
+</header>
+<div class="screen">
+<nav aria-label="Sections" class="row"></nav>
+<div id="panel"></div>
+</div>
+<div class="print"></div>
+<footer class="row spread muted"><span id="foot"></span><div id="exports" class="row"></div></footer>
+</div>
+<script>
+(()=>{
+"use strict";
+const bundle=/* model */null;
+const root=document.getElementById("arch3"), $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
+const m=bundle.data;
+root.lang=m.lang||'en';
+const E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let alt=false,mode="auto",section="system",vi=0,si=0,ci=0,focus=null,expanded=false;
+let costs=structuredClone(m.costs||[]);
+const t=x=>alt&&Object.hasOwn(m.translations,x)?m.translations[x]:x;
+const T=x=>E(t(x));
+const nodes=new Map(m.nodes.map(n=>[n.id,n])), edges=new Map(m.edges.map(e=>[e.id,e]));
+const no=k=>m.edges.findIndex(e=>e.id===k)+1;
+const route=e=>T(nodes.get(e.from).name)+(e.both?" ↔ ":" → ")+T(nodes.get(e.to).name);
+const button=(key,label,attrs="")=>'<button type="button" data-act="'+key+'" '+attrs+'>'+T(label)+'</button>';
+const pressed=truth=>'aria-pressed="'+!!truth+'"';
+const opt=(id,title,items,i)=>'<select aria-label="'+T(title)+'" id="'+id+'">'+items.map((o,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+T(o.name)+'</option>').join("")+'</select>';
+const proof=x=>'<small>'+[x.status,x.asOf,x.source].filter(Boolean).map(T).join(" · ")+'</small>';
+const num=v=>v.toLocaleString("en-US",{maximumFractionDigits:6});
+function table(head,rows){
+ return '<table><thead><tr>'+head.map(s=>'<th scope="col">'+T(s)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>'<td '+(i?'data-col="'+T(head[i])+'"':'')+'>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function svg(i,printing=false){
+ const g=bundle.layout[i],prefix=printing?'print'+i:'active';
+ const action=(k)=>printing?'':'role="button" tabindex="0" data-focus="'+k+'"';
+ let s='<svg role="group" aria-label="'+T(m.views[i].name)+'" viewBox="0 0 '+g.width+' '+g.height+'" style="width:'+g.width+'px"><defs><marker id="'+prefix+'end" markerWidth="7" markerHeight="7" refX="7" refY="4" viewBox="0 0 8 8" orient="auto-start-reverse"><path fill="var(--muted)" d="M0 0L8 4L0 8Z"/></marker></defs>';
+ for(const [k,ps] of Object.entries(g.paths)){
+   const e=edges.get(k),[x,y]=g.badges[k],d=ps.map(p=>p.join(",")).join(" "),mark='url(#'+prefix+'end)';
+   s+='<g class="wire" '+action(k)+' aria-label="'+no(k)+' '+route(e)+'"><title>'+T(e.name)+' · '+route(e)+'</title><polyline points="'+d+'" fill="none" stroke="transparent" stroke-width="18"/><polyline class="link" points="'+d+'" '+(e.deploy?'stroke-dasharray="6 4" ':'')+'marker-end="'+mark+'" '+(e.both?'marker-start="'+mark+'"':'')+'/><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+(y+5)+'">'+no(k)+'</text></g>';
+ }
+ for(const [k,[x,y]] of Object.entries(g.nodes)){
+   const n=nodes.get(k);
+   s+='<g class="node" transform="translate('+x+' '+y+')" '+action(k)+' aria-label="'+T(n.name)+'"><title>'+T(n.detail)+'</title><rect x="-127" y="-50" width="254" height="100" rx="11"/><use x="-113" y="-37" width="20" height="20" href="#'+(n.icon||"g-server")+'"/><text class="sub" x="9" y="-22">'+T(n.zone)+'</text><text class="name" y="6">'+T(n.name)+'</text><text class="sub" y="31">'+T(n.tech||n.status)+'</text></g>';
+ }
+ return s+'</svg>';
+}
+function relate(k){
+ const n=nodes.get(k),e=edges.get(k),x=n||e;
+ if(!x)return "";
+ const links=n?m.edges.filter(a=>a.from===k||a.to===k).map(a=>a.id):[e.from,e.to];
+ return '<div class="detail"><h3>'+(e?no(k)+' · '+route(e):T(n.name))+'</h3><p>'+T(x.detail)+'</p><p class="muted">'+(e?[e.protocol,e.auth]:[n.zone,n.tech,n.identity,n.limit]).filter(Boolean).map(T).join(' · ')+'</p>'+proof(x)+'<div class="row">'+links.map(l=>button('focus',nodes.has(l)?nodes.get(l).name:no(l)+' · '+t(edges.get(l).name),'data-key="'+l+'"')).join('')+'</div></div>';
+}
+function mark(keys){
+ const active=new Set(keys);
+ for(const k of keys){
+   if(edges.has(k)){active.add(edges.get(k).from);active.add(edges.get(k).to)}
+   if(nodes.has(k))for(const e of m.edges)if(e.from===k||e.to===k)active.add(e.id);
+ }
+ $$('[data-focus]').forEach(el=>el.classList.toggle('on',active.has(el.dataset.focus)));
+}
+function map(i){
+ const v=m.views[i];
+ return '<div class="mobile">'+button('expand',expanded?'Compact view':'Full diagram')+'</div><div class="map '+(expanded?'':'wide')+'" role="region" tabindex="0" aria-label="'+T(v.name)+'">'+svg(i)+'</div>'+
+ (expanded?'':'<div class="mobile">'+v.edges.map(k=>'<button type="button" data-focus="'+k+'">'+no(k)+' · '+route(edges.get(k))+'<small style="display:block">'+T(edges.get(k).name)+'</small></button>').join('')+
+ Object.keys(bundle.layout[i].nodes).filter(id=>!v.edges.some(k=>[edges.get(k).from,edges.get(k).to].includes(id))).map(id=>button('focus',nodes.get(id).name,'data-key="'+id+'"')).join('')+'</div>');
+}
+function ledger(printing=false){
+ return table(['Connection','Protocol and access','Data and purpose','Evidence'],m.edges.map(e=>[printing?no(e.id)+' · '+route(e):'<button class="textbtn" data-act="focus" data-key="'+e.id+'">'+no(e.id)+' · '+route(e)+'</button>',T(e.protocol)+'<small>'+T(e.auth)+'</small>',T(e.name)+'<small>'+T(e.detail)+'</small>',proof(e)]));
+}
+function componentTable(){
+ return table(['Component','Deployment','Identity and limits','Evidence'],m.nodes.map(n=>[T(n.name)+'<small>'+T(n.detail)+'</small>',T(n.zone)+'<small>'+T(n.tech)+'</small>',[n.identity,n.limit].filter(Boolean).map(T).join(' · ')||'—',proof(n)]));
+}
+function review(){
+ return '<div class="stack"><h2>'+T("Components")+'</h2>'+componentTable()+(m.rules?.length?'<h2>'+T('Operating rules')+'</h2><ul>'+m.rules.map(v=>'<li>'+T(v)+'</li>').join('')+'</ul>':'')+(m.changes?.length?'<h2>'+T('Changes')+'</h2>'+table(['Item','Before','After'],m.changes.map(c=>[E(c.item),E(c.before),E(c.after)])):'')+'</div>';
+}
+function system(){
+ const v=m.views[vi];
+ return '<section class="stack"><div class="row spread"><h2>'+T(v.name)+'</h2>'+(m.views.length>1?opt('view','View',m.views,vi):"")+'</div>'+(v.note?'<p>'+T(v.note)+'</p>':'')+map(vi)+'<div class="row wide">'+v.edges.map(k=>button('focus',no(k)+' · '+t(edges.get(k).name),'data-key="'+k+'" '+pressed(focus===k))).join('')+'</div><div id="inspect" aria-live="polite">'+relate(focus)+'</div></section>';
+}
+let clock=0,frame=0,last=0,speed=1;
+const scenario=()=>m.scenarios[si];
+const duration=()=>Math.max(...scenario().runs.map(r=>r.total));
+const stops=()=>[...new Set([0,...scenario().runs.flatMap(r=>[...r.steps.flatMap(a=>[a.t0,a.t1]),r.total])])].sort((a,b)=>a-b);
+const sec=x=>num(Math.round(x*100)/100)+' s';
+function output(r){
+ return '<div class="answer"><b>'+T('Answer')+'</b> · '+T(r.answer)+'</div>'+(r.result?'<p>'+T(r.result)+'</p>':'')+(r.refs?.length?'<small>'+r.refs.map(T).join(' · ')+'</small>':'');
+}
+function playback(){
+ const s=scenario(),i=m.views.findIndex(v=>v.id===s.view);
+ return '<section class="stack"><div class="row spread">'+opt("case","Scenario",m.scenarios,si)+'<span class="muted">'+T(s.basis)+'</span></div><h2>'+T(s.question)+'</h2>'+
+ '<div class="row">'+button("reset","Reset")+button("prev","Previous")+button("play","Play")+button("next","Next")+
+ '<select id="speed" aria-label="Playback speed">'+[.5,1,2,4,8,16].map(x=>'<option '+(x===speed?'selected':'')+' value="'+x+'">'+x+'×</option>').join('')+'</select><span class="num" id="clock"></span></div>'+
+ '<input type="range" min="0" step="any" max="'+duration()+'" value="'+clock+'" aria-label="Elapsed seconds" id="seek">'+
+ '<div class="cols">'+s.runs.map(r=>'<article class="lane"><h3>'+T(r.name)+'</h3><progress max="'+r.total+'" value="0" aria-label="'+T(r.name)+'"></progress><div class="live" aria-live="polite"></div><details><summary>'+T('Tool calls')+' · '+r.steps.length+'</summary>'+r.steps.map(a=>button('seek',sec(a.t0)+' · '+t(a.tool),'class="jump" data-time="'+a.t0+'"')).join('')+'<div class="history stack"></div></details></article>').join('')+'</div>'+
+ '<div id="expected"></div>'+map(i)+'<div id="inspect"></div></section>';
+}
+function step(a){
+ return '<div class="step"><b>'+no(a.edge)+' · '+T(a.tool)+'</b><small>'+sec(a.t0)+' – '+sec(a.t1)+'</small><span>'+T(a.ask)+'</span><span>'+T(a.got)+'</span>'+(a.evidence?'<small>'+T(a.evidence)+'</small>':'')+'</div>';
+}
+function metrics(r,at){
+ const use=r.use?.filter(u=>u[0]<=at).at(-1), count=r.steps.filter(a=>a.t0<=at).length;
+ return '<div class="num">'+count+' '+T(count===1?'call':'calls')+(use?' · '+num(use[1])+' '+T('tokens')+' · '+E(r.currency||'USD')+' '+num(use[2]):'')+'</div>';
+}
+function change(el,content){
+ if(el._archLast!==content){el.innerHTML=content;el._archLast=content}
+}
+function paint(){
+ const s=scenario(),keys=[];
+ $('#clock').textContent=sec(Math.floor(clock*10)/10)+' / '+sec(duration());
+ $('#seek').value=clock;
+ $('[data-act="play"]').textContent=t(frame?'Pause':clock>=duration()?'Replay':'Play');
+ $('.map').classList.toggle('running',!!frame);
+ $$('.lane').forEach((el,i)=>{
+   const r=s.runs[i],done=clock>=r.total;
+   el.querySelector('progress').value=Math.min(clock,r.total);
+   const active=r.steps.filter(a=>a.t0<=clock&&a.t1>clock);
+   active.forEach(a=>keys.push(a.edge));
+   const past=r.steps.filter(a=>a.t1<=clock).sort((a,b)=>b.t1-a.t1)[0];
+   const completed=r.steps.filter(a=>a.t1<=clock);
+   change(el.querySelector('.history'),completed.map(step).join(''));
+   const state=done?'<small>'+T('Finished')+' · '+sec(r.total)+'</small>'+output(r):
+   active.length?active.map(a=>step({...a,got:t('Waiting for result'),evidence:''})).join(''):
+   (past?'<small>'+T('Last result')+'</small>'+step(past):'<small>'+T('Preparing')+'</small>');
+   change(el.querySelector('.live'),metrics(r,clock)+state);
+ });
+ change($('#expected'),s.expected&&clock>=duration()?'<div class="detail"><b>'+T('Reference answer')+'</b> · '+T(s.expected)+'</div>':'');
+ mark(keys);
+}
+function pause(){
+ if(frame)cancelAnimationFrame(frame);
+ frame=0;
+ if($('#clock'))paint();
+}
+function tick(now){
+ clock=Math.min(duration(),clock+(now-last)*speed/1000);
+ last=now;
+ frame=clock<duration()?requestAnimationFrame(tick):0;
+ paint();
+}
+function seek(time){
+ pause();
+ clock=Math.max(0,Math.min(duration(),time));
+ paint();
+}
+function play(){
+ if(frame)return pause();
+ if(clock>=duration())clock=0;
+ last=performance.now();frame=requestAnimationFrame(tick);paint();
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+function printRuns(){
+ return (m.scenarios||[]).map(s=>'<section class="stack"><h2>'+T(s.name)+'</h2><p>'+T(s.question)+'</p><small>'+T(s.basis)+'</small>'+s.runs.map(r=>'<h3>'+T(r.name)+' · '+sec(r.total)+'</h3>'+metrics(r,r.total)+table(['Time','Call','Request','Result'],r.steps.map(a=>[sec(a.t0)+' – '+sec(a.t1),no(a.edge)+' · '+T(a.tool),T(a.ask),T(a.got)+' '+T(a.evidence)]))+output(r)).join('')+(s.expected?'<p>'+T('Reference answer')+' · '+T(s.expected)+'</p>':'')+'</section>').join('');
+}
+function costBody(c,edit){
+ const totals={once:0,monthly:0},parts=new Map(),unpriced=new Set();
+ const money=v=>v===null?T('Unpriced'):E(c.currency)+' '+(v>0&&v<.000001?'&lt;0.000001':num(v));
+ const rows=c.lines.map((l,j)=>{
+  const v=l.rate===null?null:l.qty/l.per*l.rate;
+  const k=l.period+' · '+l.kind;
+  if(v===null)unpriced.add(l.period);
+  else {totals[l.period]+=v;parts.set(k,(parts.get(k)||0)+v)}
+  const field=key=>edit?'<input type="number" step="any" min="0" data-line="'+j+'" data-field="'+key+'" aria-label="'+T(l.name)+' '+key+'" value="'+(l[key]??'')+'" placeholder="—">':(l[key]===null?'—':num(l[key]));
+  return [T(l.name)+'<small>'+T(l.period)+' · '+T(l.kind)+'</small>',field('qty')+'<small>'+T(l.unit)+'</small>',field('rate')+'<small>'+E(c.currency)+' per '+num(l.per)+' '+T(l.unit)+'</small>',money(v),T(l.basis)];
+ });
+ const summary='<div class="cols summary">'+Object.keys(totals).filter(k=>c.lines.some(l=>l.period===k)).map(k=>'<div>'+T(k==='once'?'One-time':'Monthly')+(unpriced.has(k)?' · '+T('partial'):'')+'<strong>'+money(totals[k])+'</strong></div>').join('')+'</div><div class="row">'+[...parts].map(([k,v])=>'<span class="chip">'+k+' · '+money(v)+'</span>').join('')+'</div>';
+ return {summary,rows};
+}
+function costPanel(c,edit){
+ const {summary,rows}=costBody(c,edit);
+ return '<section class="stack"><h2>'+T(c.name)+'</h2><p>'+T(c.basis)+'</p><div class="stack" id="'+(edit?'total':'print-'+c.id)+'">'+summary+'</div><p class="muted">'+T('Quantity ÷ unit size × rate. Blank rates are excluded. Edits reset on reload.')+'</p>'+table(['Service','Quantity','Rate','Subtotal','Basis'],rows)+'<p>'+T('Excluded')+' · '+T(c.exclusions)+'</p></section>';
+}
+function calculator(){
+ return '<div class="stack"><div class="row spread">'+(costs.length>1?opt("profile","Cost profile",costs,ci):'')+button('restore','Restore assumptions')+'</div>'+costPanel(costs[ci],true)+'</div>';
+}
+function updateCost(){
+ const c=costs[ci],inputs=$$('[data-line]'),next=structuredClone(c);
+ let valid=true;
+ for(const input of inputs){
+   const v=input.valueAsNumber,k=input.dataset.field;
+   const blank=k==='rate'&&input.value===''&&!input.validity.badInput;
+   const ok=blank||(Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER);
+   input.setAttribute('aria-invalid',String(!ok));valid=valid&&ok;
+   next.lines[+input.dataset.line][k]=blank?null:v;
+ }
+ const cells=$$('#panel tbody tr');
+ valid=valid&&Number.isFinite(next.lines.reduce((n,l)=>n+l.qty/l.per*l.rate,0));
+ if(!valid){
+   $('#total').textContent=t('Enter a nonnegative quantity and a valid rate.');
+   cells.forEach(row=>row.cells[3].textContent='—');return;
+ }
+ costs[ci]=next;
+ const {summary,rows}=costBody(next,false);
+ $('#total').innerHTML=summary;
+ cells.forEach((row,i)=>row.cells[3].innerHTML=rows[i][3]);
+}
+function printAll(){
+ $('.print').innerHTML=m.views.map((v,i)=>'<section class="stack"><h2>'+T(v.name)+'</h2><p>'+T(v.note)+'</p><div class="map">'+svg(i,true)+'</div></section>').join('')+'<h2>'+T('Connections')+'</h2>'+ledger(true)+printRuns()+costs.map(c=>costPanel(c,false)).join('')+review();
+}
+window.addEventListener("beforeprint",()=>{pause();printAll()});
+window.addEventListener("afterprint",()=>$('.print').replaceChildren());
+const tabs={system:'Architecture',links:'Connections',...(m.scenarios?.length?{replay:'Playback'}:{}),...(costs.length?{cost:'Costs'}:{}),review:'Evidence'};
+function render(){
+ pause();
+ $('#stamp').textContent=m.version+'  /  '+m.date;
+ $('#title').textContent=t(m.title);
+ $('#summary').textContent=t(m.summary);
+ $('#foot').textContent=[m.note,'Architecture Diagram '+bundle.engine].filter(Boolean).map(t).join(' · ');
+ $('#settings').innerHTML=(m.translations?button('language',alt?m.language||'English':m.alternate||'ภาษาไทย'):'')+['auto','light','dark'].map(v=>button('theme',v,'data-mode="'+v+'" '+pressed(mode===v))).join('');
+ $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>button('tab',v,'data-page="'+k+'" '+pressed(k===section))).join('');
+ $('#exports').innerHTML=button('download','Download draw.io')+button('print','Print all');
+ $('#panel').innerHTML=({system,links:()=>ledger(),replay:playback,cost:calculator,review})[section]();
+ if(section==='replay')paint();
+ if(section==='system')mark([focus]);
+}
+function inspect(key){
+ pause();
+ if(section==='links'||(section==='system'&&!Object.hasOwn(bundle.layout[vi].nodes,key)&&!Object.hasOwn(bundle.layout[vi].paths,key))){
+   section='system';vi=bundle.layout.findIndex(g=>Object.hasOwn(g.nodes,key)||Object.hasOwn(g.paths,key));focus=key;render();
+ }
+ focus=key;mark([key]);
+ $('#inspect').innerHTML=relate(key);
+ $$('[data-key][aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+
+ if($('#inspect').getBoundingClientRect().top>innerHeight-90||$('#inspect').getBoundingClientRect().top<0)$('#inspect').scrollIntoView({block:'nearest'});
+}
+root.addEventListener('keydown',e=>{
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-focus]')){e.preventDefault();inspect(e.target.dataset.focus)}
+});
+root.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act],[data-focus]');if(!el)return;
+ const d=el.dataset;
+ if(d.focus)return inspect(d.focus);
+ switch(d.act){
+ case 'tab': section=d.page;expanded=false;break;
+ case 'theme':mode=d.mode;if(mode==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=mode;break;
+ case 'language':alt=!alt;root.lang=alt?m.altLang||'th':m.lang||'en';break;
+ case 'expand':expanded=!expanded;break;
+ case 'focus':return inspect(d.key);
+ case 'play':return play();
+ case 'reset':return seek(0);
+ case 'seek':return seek(+d.time);
+ case 'next':return seek(stops().find(n=>n>clock+.00001)??duration());
+ case 'prev':return seek(stops().reverse().find(n=>n<clock-.00001)??0);
+ case 'restore':costs[ci]=structuredClone(m.costs[ci]);break;
+ case 'print':if($('[aria-invalid=true]')){$('[aria-invalid=true]').focus();return}return window.print();
+ case 'download':{
+  const url=URL.createObjectURL(new Blob([bundle.drawio],{type:'application/xml'}));
+  const a=document.createElement('a');a.href=url;a.download='architecture.drawio';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);return;
+ }
+ default:return;
+ }
+ render();
+});
+root.addEventListener('input',e=>{
+ if(e.target.id==='seek')seek(+e.target.value);
+ if(e.target.hasAttribute('data-line'))updateCost();
+});
+root.addEventListener('change',e=>{
+ const v=+e.target.value;
+ switch(e.target.id){
+ case 'view':vi=v;focus=null;break;
+ case 'case':pause();si=v;clock=0;break;
+ case 'profile':ci=v;break;
+ case 'speed':speed=v;return;
+ default:return;
+ }
+ render();
+});
+render();
+})();
+</script>
