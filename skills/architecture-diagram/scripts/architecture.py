@@ -12,11 +12,13 @@ import sys
 from pathlib import Path
 
 import engineering
+import graph
+import nested
 import svgkit
 from drawio_export import H, W, drawio
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.1.0"
+VERSION = "4.0.0"
 KINDS = ("platform", "ocr", "model", "embeddings", "ranking", "training", "other")
 STATES = ("proposed", "code", "observed", "unverified", "example")
 
@@ -147,7 +149,16 @@ def validate(m):
             view.get("level", "detail") in ("detail", "overview"),
             "level should be overview or detail",
         )
-        grid = view["grid"]
+        if "plan" in view:
+            require(
+                "grid" not in view
+                and isinstance(view["plan"], dict)
+                and isinstance(view["plan"].get("cards"), dict),
+                "choose a plan with cards or a grid",
+            )
+            grid = [list(view["plan"]["cards"])]
+        else:
+            grid = view["grid"]
         require(
             isinstance(grid, list) and all(isinstance(row, list) for row in grid),
             "grid must be rows of ids",
@@ -177,6 +188,11 @@ def validate(m):
                 {edges[k]["from"], edges[k]["to"]} <= set(locs),
                 f"edge {k} has an endpoint outside {view['id']}",
             )
+        if "plan" in view:
+            for f in view["plan"].get("frames", []):
+                if "icon" in f:
+                    require(f["icon"] in svgkit.icon_names(), "unknown boundary icon")
+            nested.compose(view, nodes, edges)
         linked.update(keys)
     require(
         seen == nodes.keys() and linked == edges.keys(),
@@ -188,6 +204,8 @@ def validate(m):
         require(s["runs"] and isinstance(s["runs"], list), "a scenario needs runs")
         for r in s["runs"]:
             strings(r, "name", "answer")
+            if "result" in r:
+                require(isinstance(r["result"], str), "result must be text")
             require(
                 isinstance(r.get("refs", []), list)
                 and all(isinstance(v, str) for v in r.get("refs", [])),
@@ -213,6 +231,11 @@ def validate(m):
                     and number(a["t1"])
                     and last <= a["t0"] < a["t1"] <= r["total"],
                     f"bad timestamps in {s['id']}",
+                )
+                require(
+                    type(a.get("reverse", False)) is bool
+                    and (not a.get("reverse") or edges[a["edge"]].get("both")),
+                    "reverse scenario step needs a two-way connection",
                 )
                 last = a["t0"]
             last = [0, 0, 0]
@@ -248,6 +271,7 @@ def validate(m):
                     "cost overflow",
                 )
     engineering.validate_engineering(m, nodes, edges, records, strings, require)
+    graph.resolve(m)
     return m
 
 
@@ -296,8 +320,6 @@ def layout(v, edges):
     centers = {k: xy(p) for k, p in coords.items()}
     used = set()
     paths = {}
-    badges = {}
-    midpoints = []
     for key in v["edges"]:
         e = edges[key]
         path = route(
@@ -315,31 +337,6 @@ def layout(v, edges):
             i = int(a[0] == b[0])
             a[i] += (H if i else W) // 2 * (1 if b[i] > a[i] else -1)
         paths[key] = pts
-    # A number needs room on its shaft and clearance from unrelated paths.
-    for key, pts in paths.items():
-        candidates = []
-        for a, b in itertools.pairwise(pts):
-            length = math.dist(a, b)
-            for f in (0.5, 0.33, 0.67, 0.2, 0.8, 0.1, 0.9):
-                p = [round(i + (j - i) * f) for i, j in zip(a, b)]
-                if min(f, 1 - f) * length < 22:
-                    continue
-                if any(math.dist(p, m) < 36 for m in midpoints):
-                    continue
-                if any(
-                    all(
-                        min(c, d) - 18 <= x <= max(c, d) + 18
-                        for x, c, d in zip(p, u, w)
-                    )
-                    for k, ps in paths.items()
-                    if k != key
-                    for u, w in itertools.pairwise(ps)
-                ):
-                    continue
-                candidates.append((min(f, 1 - f) * length, p))
-        require(candidates, f"no room for {key} label, rearrange view {v['id']}")
-        badges[key] = max(candidates)[1]
-        midpoints.append(badges[key])
     allpts = list(centers.values()) + [p for ps in paths.values() for p in ps]
     left = (
         min(
@@ -353,82 +350,12 @@ def layout(v, edges):
         )
         - 18
     )
-    for p in allpts + midpoints:
+    for p in allpts:
         p[0] -= left
         p[1] -= top
-    # Anchor editable badge and caption children at the same point on each edge in both formats.
-    marks = {}
-    for key, pts in paths.items():
-        lengths = [math.dist(a, b) for a, b in itertools.pairwise(pts)]
-        p = badges[key]
-        for i, (a, b) in enumerate(itertools.pairwise(pts)):
-            if not all(min(u, v) <= x <= max(u, v) for x, u, v in zip(p, a, b)):
-                continue
-            dr = (sum(lengths[:i]) + math.dist(a, p)) / sum(lengths)
-            e = edges[key]
-            kind = (
-                "dash"
-                if e.get("deploy")
-                else "hot"
-                if {e["from"], e["to"]}.intersection(v.get("highlight", []))
-                else "ink"
-            )
-            label = e.get("short", e["name"])
-            if len(label) > 14:
-                label = ""
-            dx, dy = (70, 0) if a[0] == b[0] else (0, -26)
-
-            # Omit the caption when the path would put it over another shape. The badge always remains.
-            def free(dx, dy, p=p):
-                cx, cy = p[0] + dx, p[1] + dy
-                return (
-                    cx >= 54
-                    and cy >= 10
-                    and cx <= max(x + W // 2 for x, y in centers.values()) - 54
-                    and not any(
-                        abs(x - cx) < W // 2 + 55 and abs(y - cy) < H // 2 + 12
-                        for x, y in centers.values()
-                    )
-                    and not any(
-                        abs(x - cx) < 68 and abs(y - cy) < 25 for x, y in midpoints
-                    )
-                    and not any(
-                        min(x[0], y[0]) - 54 <= cx <= max(x[0], y[0]) + 54
-                        and min(x[1], y[1]) - 10 <= cy <= max(x[1], y[1]) + 10
-                        for ps in paths.values()
-                        for x, y in itertools.pairwise(ps)
-                    )
-                )
-
-            if not free(dx, dy):
-                dx, dy = -dx, -dy
-                if not free(dx, dy):
-                    label = ""
-            marks[key] = {
-                "kind": kind,
-                "anchor": 2 * dr - 1,
-                "dx": dx,
-                "dy": dy,
-                "label": label,
-            }
-            break
-    legends = [
-        (k, value)
-        for k, value in [
-            ("ink", "Runtime"),
-            ("dash", "Deploy or start"),
-            ("hot", "Highlighted path"),
-        ]
-        if any(z["kind"] == k for z in marks.values())
-    ]
-    if marks:
-        legends.append(("number", "Connection number"))
     return {
         "nodes": centers,
         "paths": paths,
-        "badges": badges,
-        "marks": marks,
-        "legends": legends,
         "width": max(
             max(x + W // 2 for x, y in centers.values()), max(x + 16 for x, y in allpts)
         )
@@ -450,11 +377,38 @@ def serialize(o):
 
 
 def render(m):
+    m = {
+        k: v
+        for k, v in m.items()
+        if k not in ("translations", "language", "alternate", "altLang")
+    }
+    require(
+        str(m.get("lang", "en")).lower().split("-")[0] == "en",
+        "provide the source in English",
+    )
+    require(
+        not re.search(r"[\u0e00-\u0e7f]", serialize(m)),
+        "translate Thai content into English before rendering",
+    )
     validate(m)
-    layouts = [layout(v, {e["id"]: e for e in m["edges"]}) for v in m["views"]]
+    nodes = {n["id"]: n for n in m["nodes"]}
+    edges = {e["id"]: e for e in m["edges"]}
+    placement = {
+        k: z for z in m.get("engineering", {}).get("zones", []) for k in z["nodes"]
+    }
+    layouts = [
+        nested.compose(v, nodes, edges)
+        if "plan" in v
+        else nested.group_grid(v, layout(v, edges), nodes, edges, placement)
+        for v in m["views"]
+    ]
     pages = engineering.pages(m)
     xml = drawio(m, layouts, pages)
-    icons = svgkit.sprite({n.get("icon", "g-server") for n in m["nodes"]})
+    icons = svgkit.sprite(
+        {n.get("icon", "g-server") for n in m["nodes"]}
+        | ({"g-folder","g-globe","g-gear","g-server"} if pages else set())
+        | {b["icon"] for p in pages for b in p["boxes"] if b["icon"]}
+    )
     tpl = (ROOT / "template.html").read_text()
     css = (
         tpl.split("<style>")[1]
@@ -463,10 +417,14 @@ def render(m):
         .replace(':root[data-accent="' + m.get("accent", "blue") + '"]', ":root")
     )
     frag = (ROOT / "assets/reader.html").read_text()
-    for token in ("/* palette */", "<!-- symbols -->", "/* model */null"):
+    for token in ("/* graph JS */", "/* graph CSS */", "/* overview CSS */", "/* overview JS */", "/* palette */", "<!-- symbols -->", "/* model */null"):
         require(frag.count(token) == 1, "reader template missing " + token)
     frag = (
-        frag.replace("/* palette */", css)
+        frag.replace("/* graph CSS */", (ROOT / "assets/graph.css").read_text())
+        .replace("/* graph JS */", (ROOT / "assets/graph.js").read_text())
+        .replace("/* overview CSS */", (ROOT / "assets/overview.css").read_text())
+        .replace("/* overview JS */", (ROOT / "assets/overview.js").read_text())
+        .replace("/* palette */", css)
         .replace("<!-- symbols -->", icons)
         .replace(
             "/* model */null",
@@ -475,6 +433,7 @@ def render(m):
                     "data": m,
                     "pages": pages,
                     "layout": layouts,
+                    "graph": graph.resolve(m),
                     "drawio": xml,
                     "engine": VERSION,
                 }

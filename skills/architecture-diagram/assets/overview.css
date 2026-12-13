@@ -1,0 +1,827 @@
+@media screen {
+  #arch3.engineering-mode {
+    padding: 14px clamp(16px, 2.5vw, 40px);
+    --dim: color-mix(in srgb, var(--line) 58%, var(--box));
+    --divider: 1px solid var(--dim);
+  }
+  #arch3.engineering-mode header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  #arch3.engineering-mode header > .row:nth-child(2) {
+    display: contents;
+  }
+  #arch3.engineering-mode header > .row:first-child {
+    order: 1;
+    margin-right: auto;
+  }
+  #arch3.engineering-mode #stamp {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.025em;
+  }
+  #arch3.engineering-mode #title {
+    font-size: 22px;
+  }
+  #arch3.engineering-mode #settings {
+    order: 2;
+    flex-shrink: 0;
+  }
+  #arch3.engineering-mode #settings button {
+    min-height: 28px;
+    padding: 4px 10px;
+  }
+  #arch3.engineering-mode #summary {
+    display: none;
+  }
+  #arch3.engineering-mode nav {
+    margin: 6px 0 14px;
+    gap: 3px;
+    border-color: var(--dim);
+  }
+  #arch3.engineering-mode nav button {
+    font-size: 14px;
+    padding: 7px 11px;
+    min-height: 36px;
+  }
+  #arch3.engineering-mode nav button[aria-pressed="true"] {
+    border-color: var(--accent);
+  }
+  #arch3.engineering-mode footer {
+    border-color: var(--dim);
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-top: 15px;
+    padding-top: 12px;
+  }
+  #arch3.engineering-mode #foot {
+    flex: 1 1 420px;
+  }
+  #arch3.engineering-mode footer button,
+  #arch3.engineering-mode button.detail-toggle {
+    font-size: 13px;
+    min-height: 34px;
+    padding: 6px 11px;
+  }
+  #arch3 .overview {
+    margin: 0;
+    line-height: 1.35;
+    font-size: 14px;
+  }
+  #arch3 .overview-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 13px;
+  }
+  #arch3 .overview-title h2 {
+    font-size: 20px;
+  }
+  #arch3 .overview-title .detail-toggle {
+    margin-left: auto;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  #arch3 .overview .hint {
+    font-size: 12.5px;
+    font-weight: 430;
+    color: var(--muted);
+    display: block;
+  }
+  #arch3 .overview-title .hint {
+    font-size: 13px;
+  }
+  #arch3 .overview-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(275px, 24vw, 355px);
+    gap: 18px;
+    align-items: start;
+  }
+  #arch3 .overview button {
+    min-height: 30px;
+    font-size: 13px;
+    padding: 5px 8px;
+    font-weight: 510;
+    line-height: 1.3;
+  }
+  #arch3 .overview b {
+    font-weight: 645;
+  }
+  #arch3 .tiny-icon {
+    width: 21px;
+    height: 21px;
+    flex: none;
+  }
+  #arch3 .overview .inspector {
+    border: var(--divider);
+    border-top: 2px solid var(--accent);
+    border-radius: 9px;
+    padding: 0 15px 12px;
+    max-height: clamp(380px, calc(100dvh - 247px), 650px);
+    overflow: auto;
+    scrollbar-width: thin;
+    background: var(--box);
+    font-size: 13px;
+    line-height: 1.42;
+  }
+  #arch3 .overview .pane-title {
+    position: sticky;
+    top: 0;
+    padding: 12px 0 10px;
+    background: var(--box);
+    border-bottom: var(--divider);
+    z-index: 1;
+  }
+  #arch3 .overview h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 1.28;
+    margin-top: 5px;
+  }
+  #arch3 .overview :is(.eyebrow, .stage-tag, .headings) {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    font-weight: 675;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  #arch3 .inspector .kv {
+    display: grid;
+    grid-template-columns: 28% minmax(0, 1fr);
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--soft);
+    align-items: baseline;
+  }
+  #arch3 .inspector dt {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 550;
+  }
+  #arch3 .inspector dd {
+    margin: 0;
+  }
+  #arch3 .inspector h4 {
+    margin: 12px 0 5px;
+    font-size: 13px;
+  }
+  #arch3 .inspector :is(.ref-link, .connection, .choice) {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    border: 0;
+    border-radius: 5px;
+    text-align: left;
+    color: var(--accent);
+    padding: 6px 3px;
+    gap: 6px;
+  }
+  #arch3 .inspector .connection {
+    justify-content: space-between;
+  }
+  #arch3 .inspector .connection span {
+    white-space: nowrap;
+  }
+  #arch3 .inspector .ref-link {
+    margin-top: 4px;
+  }
+  #arch3 .inspector .choice .tiny-icon {
+    width: 17px;
+    height: 17px;
+  }
+  #arch3 .overview .return-to-board {
+    display: none;
+  }
+  #arch3 .inspector .more-links {
+    margin: 8px 0 1px;
+  }
+  #arch3 .inspector summary {
+    padding: 2px 0;
+  }
+  #arch3 .inspector details[open] > summary {
+    margin-bottom: 5px;
+  }
+  #arch3 .inspector .kv:has(details[open]) {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  /* Containment shows placement. A zone can be expanded without moving other zones. */
+  #arch3 .zone-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 13px;
+  }
+  #arch3 .zone-layout.single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #arch3 .boundary-set,
+  #arch3 .path-band,
+  #arch3 .lineage {
+    border: var(--divider);
+    border-radius: 12px;
+    background: var(--zone);
+    padding: 10px;
+  }
+  #arch3 .boundary-set {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--line) 19%, transparent) 0.75px,
+      transparent 0.95px
+    );
+    background-size: 15px 15px;
+  }
+  #arch3 .group-cap,
+  #arch3 .path-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 25px;
+  }
+  #arch3 .group-cap {
+    margin: 0 3px 9px;
+  }
+  #arch3 .group-cap .hint,
+  #arch3 .path-label .hint {
+    margin-left: auto;
+    text-align: right;
+  }
+  #arch3 .group-cap .tiny-icon {
+    width: 18px;
+    height: 18px;
+  }
+  #arch3 .group-tiles {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #arch3 .zone-layout:not(.single) .other .group-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #arch3 .zone-unit {
+    border-radius: 8px;
+    background: var(--box);
+    border: var(--divider);
+  }
+  #arch3 .zone-unit.many {
+    grid-column: 1/-1;
+  }
+  #arch3 .zone-unit.active-unit {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 0.5px var(--accent);
+  }
+  #arch3 .overview .zone-pick {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    text-align: left;
+    padding: 7px 10px;
+    background: transparent;
+  }
+  #arch3 .overview .zone-pick[aria-pressed="true"],
+  #arch3 .overview .zone-pick:hover {
+    background: var(--accent-soft);
+  }
+  #arch3 .zone-pick b {
+    font-size: 13.5px;
+  }
+  #arch3 .zone-pick .hint {
+    margin-top: 1px;
+  }
+  #arch3 .count {
+    display: grid;
+    place-items: center;
+    min-width: 21px;
+    height: 21px;
+    background: var(--zone);
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 600;
+    border-radius: 50%;
+    font-size: 12px;
+  }
+  #arch3 .services {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 8px;
+    gap: 5px;
+  }
+  #arch3 .overview .member {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    text-align: left;
+    padding: 5px 6px;
+    font-size: 12.5px;
+    border-radius: 5px;
+    min-height: 32px;
+  }
+  #arch3 .overview .member:not(:hover, [aria-pressed="true"]) {
+    border-color: var(--soft);
+    background: var(--zone);
+  }
+  #arch3 :is(.member, .endpoint) .tiny-icon {
+    height: 17px;
+    width: 17px;
+  }
+  #arch3
+    .boundary-set:not(.other)
+    .zone-unit:last-child:nth-child(even):not(.many):is(.many:first-child ~ *) {
+    grid-column: 1/-1;
+  }
+  #arch3 .overview .services.few {
+    display: flex;
+    padding: 0 7px 6px;
+    gap: 4px;
+  }
+  #arch3 .overview .services.few .member {
+    flex: 1;
+    font-size: 12px;
+    min-height: 27px;
+    padding: 3px 5px;
+  }
+  #arch3 .services.few .member .tiny-icon {
+    width: 15px;
+    height: 15px;
+  }
+  #arch3 .zone-unit:not(.many) .zone-pick[aria-pressed="true"] {
+    background: transparent;
+  }
+  #arch3 .zone-unit:not(.many).active-unit {
+    background: var(--accent-soft);
+  }
+  /* Data is read across a lane. A missing side has no connector. */
+  #arch3 .lineage {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+  }
+  #arch3 .lineage .track {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 42px;
+    text-align: left;
+  }
+  #arch3 .track.headings {
+    padding: 0 16px;
+    color: var(--muted);
+  }
+  #arch3 .overview .store-track {
+    min-height: 110px;
+    padding: 14px 16px;
+  }
+  #arch3 .overview .store-track:not(:hover, [aria-pressed="true"]) {
+    border-color: var(--dim);
+  }
+  #arch3 .endpoints {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 13px;
+  }
+  #arch3 .endpoint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #arch3 .store-core {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    background: var(--box);
+    border: var(--hair);
+    border-radius: 7px;
+    min-height: 69px;
+    padding: 9px 12px;
+  }
+  #arch3 .store-core b {
+    font-size: 14px;
+  }
+  #arch3 .store-core .tiny-icon {
+    width: 28px;
+    height: 28px;
+  }
+  #arch3 .store-core .hint {
+    margin-top: 3px;
+  }
+  #arch3 .direction {
+    position: absolute;
+    right: calc(100% + 7px);
+    width: 30px;
+    border-top: 1.5px solid currentColor;
+  }
+  #arch3 .direction:last-child {
+    right: auto;
+    left: calc(100% + 7px);
+  }
+  #arch3 .direction:after,
+  #arch3 .stage-point:after,
+  #arch3 .step-point .seq:after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 0;
+    border-left: 6px solid currentColor;
+    border-top: 3.5px solid transparent;
+    border-bottom: 3.5px solid transparent;
+  }
+  /* Flows retain order, short action labels and individually selectable steps. */
+  #arch3 .lanes {
+    display: grid;
+    gap: 10px;
+  }
+  #arch3 .path-band {
+    padding: 9px 12px 10px;
+    min-width: 0;
+  }
+  #arch3 .path-band.chosen {
+    border-color: var(--accent);
+  }
+  #arch3 .path-label {
+    margin: 0 3px 6px;
+  }
+  #arch3 .path-label .tiny-icon {
+    width: 19px;
+    height: 19px;
+  }
+  #arch3 .step-chain,
+  #arch3 .stage-chain {
+    display: grid;
+    grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+    row-gap: 8px;
+  }
+  #arch3 .overview .step-point {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    line-height: 1.24;
+    min-height: 65px;
+    width: 100%;
+    padding: 4px 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+  }
+  #arch3 .overview .step-point:is([aria-pressed="true"], :hover) {
+    background: var(--accent-soft);
+    font-weight: 650;
+  }
+  #arch3 .seq {
+    display: grid;
+    place-content: center;
+    width: 23px;
+    height: 23px;
+    background: var(--ink);
+    color: var(--page);
+    font-size: 12.5px;
+    font-weight: 675;
+    border-radius: 50%;
+  }
+  #arch3 .step-point:is([aria-pressed="true"], :hover) .seq {
+    background: var(--accent);
+    color: var(--page);
+  }
+  #arch3 .step-point:not(:last-child):before,
+  #arch3 .stage-point:not(:last-child):not(:nth-child(4n)):before {
+    content: "";
+    position: absolute;
+    border-top: 1px solid var(--muted);
+    width: calc(100% - 33px);
+    z-index: 1;
+    left: calc(50% + 16px);
+    top: 15px;
+    pointer-events: none;
+  }
+  #arch3 .step-point .seq:after {
+    top: 12px;
+    left: calc(150% - 20px);
+    right: auto;
+    color: var(--muted);
+    z-index: 1;
+    pointer-events: none;
+  }
+  #arch3 .step-point:last-child .seq:after {
+    display: none;
+  }
+  /* Distinct pipelines have no implicit promotion arrows between them. */
+  #arch3 .stage-chain {
+    column-gap: 28px;
+  }
+  #arch3 .overview .release-band {
+    padding: 11px 14px;
+  }
+  #arch3 .release-band .path-label {
+    margin-bottom: 9px;
+  }
+  #arch3 .overview .stage-point {
+    position: relative;
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+    padding: 10px 12px;
+    text-align: left;
+    gap: 3px;
+    font-size: 13px;
+  }
+  #arch3 .overview .stage-point:not(:hover, [aria-pressed="true"]) {
+    border-color: var(--dim);
+  }
+  #arch3 .overview .stage-point b {
+    font-size: 14px;
+  }
+  #arch3 .stage-point:not(:last-child):not(:nth-child(4n)):before {
+    width: 28px;
+    top: 50%;
+    left: calc(100% + 1px);
+  }
+  #arch3 .stage-point:after {
+    top: calc(50% - 3px);
+    color: var(--muted);
+    right: -28px;
+  }
+  #arch3 .stage-point:is(:last-child, :nth-child(4n)):after {
+    display: none;
+  }
+  #arch3 .stage-point .state {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 6px;
+    margin-top: 4px;
+    border-top: var(--divider);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  #arch3 .stage-point .state b {
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  #arch3 .stage-point .gate-state {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  #arch3 .stage-point .gate-state strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  #arch3 .scope-note {
+    margin: 8px 3px 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+}
+@media screen and (max-width: 1190px) {
+  #arch3.engineering-mode nav button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  #arch3 .overview-layout {
+    gap: 12px;
+  }
+  #arch3 .zone-layout {
+    grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+    gap: 9px;
+  }
+  #arch3 .overview .zone-pick {
+    padding: 6px;
+    gap: 6px;
+  }
+  #arch3 .services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 1099px) {
+  #arch3 .overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #arch3 .overview .inspector {
+    max-height: none;
+    overflow: visible;
+    scroll-margin: 10px;
+  }
+  #arch3 .overview .return-to-board {
+    display: block;
+    margin: 10px 0 0 auto;
+  }
+  #arch3 .inspector .kv {
+    grid-template-columns: minmax(92px, 20%) minmax(0, 1fr);
+  }
+  #arch3 .overview .pane-title {
+    position: static;
+  }
+  #arch3 .services {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 820px) {
+  #arch3.engineering-mode header {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #arch3.engineering-mode header > .row:first-child {
+    display: none;
+  }
+  #arch3.engineering-mode #title {
+    font-size: 19px;
+  }
+  #arch3.engineering-mode #settings button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  #arch3 .overview-title {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+  #arch3 .overview-title h2 {
+    font-size: 18px;
+  }
+  #arch3 .overview-title .hint {
+    order: 2;
+    width: 100%;
+  }
+  #arch3 .zone-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #arch3 .zone-layout:not(.single) .other .group-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #arch3 .path-label {
+    display: grid;
+    grid-template-columns: 21px 1fr;
+  }
+  #arch3 .path-label .hint {
+    grid-column: 2;
+    text-align: left;
+    margin: 0;
+  }
+  #arch3 .step-chain {
+    grid-template-columns: repeat(min(var(--steps), 4), minmax(0, 1fr));
+  }
+
+  #arch3 .lineage {
+    padding: 8px;
+  }
+  #arch3 .overview .store-track {
+    padding: 10px;
+  }
+  #arch3 .lineage .track {
+    gap: 27px;
+  }
+  #arch3 .lineage .direction {
+    width: 16px;
+  }
+}
+@media screen and (max-width: 620px) {
+  #arch3.engineering-mode {
+    padding: 10px 11px;
+  }
+  #arch3.engineering-mode nav {
+    margin: 6px 0 12px;
+  }
+  #arch3.engineering-mode nav button {
+    font-size: 12.5px;
+    padding: 6px 7px;
+  }
+  #arch3 .overview-title h2 {
+    max-width: 64%;
+  }
+  #arch3 .services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #arch3 .overview .group-tiles,
+  #arch3 .zone-layout:not(.single) .other .group-tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  #arch3 .group-cap {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #arch3 .group-cap .hint {
+    font-size: 12px;
+  }
+  #arch3 .lineage .track.headings {
+    display: none;
+  }
+  #arch3 .lineage .track {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #arch3 .endpoints:before {
+    content: attr(data-heading);
+    width: 100%;
+    font-weight: 650;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  #arch3 .endpoints {
+    gap: 6px 11px;
+  }
+  #arch3 .direction {
+    display: none;
+  }
+  #arch3 .store-core {
+    min-height: 55px;
+  }
+  #arch3 .path-band {
+    padding: 9px 6px;
+  }
+  #arch3 .step-chain {
+    grid-template-columns: repeat(min(var(--steps), 3), minmax(0, 1fr));
+  }
+
+  #arch3 .step-point:nth-child(3n):before,
+  #arch3 .step-point:nth-child(3n) .seq:after {
+    display: none;
+  }
+  #arch3 .overview .stage-chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  #arch3 .overview .stage-point:not(:last-child):before {
+    display: block;
+    left: 50%;
+    top: 100%;
+    height: 19px;
+    width: 0;
+    border-top: 0;
+    border-left: 1px solid var(--muted);
+  }
+  #arch3 .stage-point:not(:last-child):after {
+    display: block;
+    left: 50%;
+    right: auto;
+    top: calc(100% + 14px);
+    transform: translate(-50%, 0) rotate(90deg);
+  }
+  #arch3 .overview .inspector {
+    padding: 0 10px 10px;
+  }
+}
+
+@media screen and (min-width: 821px) {
+  #arch3 .step-point:nth-child(8n):before,
+  #arch3 .step-point:nth-child(8n) .seq:after {
+    display: none;
+  }
+}
+@media screen and (min-width: 621px) and (max-width: 820px) {
+  #arch3 .step-point:nth-child(4n):before,
+  #arch3 .step-point:nth-child(4n) .seq:after {
+    display: none;
+  }
+}
+@media screen and (max-width: 1190px) {
+  #arch3 .overview .services.few {
+    flex-wrap: wrap;
+  }
+  #arch3 .overview .services.few .member {
+    flex-basis: 90px;
+  }
+}
+/* Keep the overview and its controls visible on short laptop screens. */
+@media screen and (min-width: 1100px) and (max-height: 749px) {
+  #arch3.engineering-mode {
+    padding-block: 8px;
+  }
+  #arch3.engineering-mode nav {
+    margin: 4px 0 9px;
+  }
+  #arch3 .overview-title {
+    margin-bottom: 9px;
+  }
+  #arch3 .overview .zone-pick {
+    padding-block: 5px;
+    min-height: 48px;
+  }
+  #arch3 .group-tiles {
+    gap: 6px;
+  }
+  #arch3 .services {
+    gap: 4px;
+    padding: 6px;
+  }
+  #arch3 .overview .member {
+    min-height: 30px;
+  }
+  #arch3.engineering-mode footer {
+    margin-top: 9px;
+    padding-top: 8px;
+  }
+}

@@ -1,6 +1,15 @@
 # Engineering architecture
 
-Use this mode for complete architecture, infrastructure, data design, functional flows, DevOps and deployment handoffs. Keep an overview and the detailed runtime views in [the base model](model.md). Add an `engineering` object to that JSON. A request for a complete engineering document should normally include all four parts below. Adapt the coverage to the requested scope. The [synthetic example](../examples/engineering.json) builds with the same command. Omit sections that are genuinely out of scope. Existing models work without this object.
+Use this mode for complete architecture, infrastructure, data design, functional flows, DevOps and deployment handoffs. Use a [nested whole-system plan](nested.md) and the detailed runtime views in [the base model](model.md). Add an `engineering` object to that JSON. A request for a complete engineering document should normally include all four parts below. Adapt the coverage to the requested scope. The [synthetic example](../examples/engineering.json) builds with the same command. Omit sections that are genuinely out of scope. Existing models work without this object.
+
+## Overview and full detail
+
+The default landing page is the whole-system architecture. For a focused review, set the top-level model field `startSection` to `infra`, `data`, `flows` or `release`. Each available engineering tab opens its own overview. Select a zone, component, store, step or stage to review its details. **Full detail** opens the technical sheets and evidence tables. **Overview** returns to the previous selection. Complete diagrams remain in printed output and in the separate draw.io file.
+
+- **Placement** groups the largest set sharing account, environment and named resource group. Other boundaries stay distinct. Counts represent components in each zone. Selecting a zone reveals its placement, member list and connections. Avoid inferring adjacency or trust from the grouping.
+- **Data movement** follows the data from writers through stores to readers. A service appears once per side of a store. The inspector links back to each contributing connection. Preserve any missing direction and its recorded reason.
+- **Functional flows** use one sequence per task. Use short verb phrases for actions. Number steps within a flow. The detail panel links to the original system connection number, which may occur in multiple steps. Show trigger, check, output and failure handling.
+- **Release paths** use a separate lane for each pipeline. Keep its artifact, scope, run outcome and gate decisions visible. A successful build or deployment does not prove approval. Expand a gate to read criteria and evidence. Never connect independent release policies as promotion stages.
 
 ## Before drawing
 
@@ -16,6 +25,10 @@ Use stable IDs. All zone, store, flow, pipeline, stage and gate records require 
 
 When all zones connect through one shared runtime, the renderer adds a single topology diagram with directional links at the zone level. For more complex networks the placement map and cross-zone diagrams retain all mapped paths. Numbers always refer to the original connection register.
 
+## Service settings
+
+With engineering coverage, add `settings` to relevant **nodes**. Each setting has `id, name, state, status, source` and, for observations, `asOf`. Use a feature name followed by state `enabled`, `disabled` or `unknown`. A missing observation cannot establish a disabled feature. Use `status: unverified` with `state: unknown` when evidence is unavailable. The Infrastructure chapter and editable settings sheet group these facts by service, with an evidence table. Keep secrets and values out. See the [example](../examples/engineering.json).
+
 ## Functional flows
 
 - `flows[]` has `id, name, trigger, outcome, steps` plus evidence. Use one ordered flow per user task or background operation. Show distinct paths for direct requests, asynchronous ingestion and recovery where relevant.
@@ -23,6 +36,7 @@ When all zones connect through one shared runtime, the renderer adds a single to
 
 ## Deployment and approval
 
+- The release overview is built from the stage records. Each path has its own boundary and ordered rows of up to three stages. Detail sheets show decision evidence, actions, verification and recovery. An optional `icon` on the pipeline selects its real provider symbol such as `ic-devops` for Azure DevOps. Use the neutral default if the tool is unknown.
 - `pipelines[]` has `id, name, scope, trigger, artifact, stages` plus evidence. Trace source branch and revision through tests, packaging, artifact version or digest, promotion, configuration, migration, smoke checks and rollback. Use one path per ordered branch. Never draw a promotion arrow between unrelated pipelines. A test job is distinct from a deployed test environment. Include DEV, test or UAT, staging and production as applicable, and state missing or unverified targets explicitly in the scope. Do not invent environments, approvers or decisions.
 - Each stage needs `id, name, kind, target, action, verify, rollback, result, gates` plus evidence. Kind is `review, test, build, deploy, publish` or `verify`. Deploy and publish require `environment, group, config`. Give actual environment names, destination scope, deployment strategy, identity and configuration sources, including secret references only. State data migration and rollback implications. Use result `unknown, planned, example` or a verified `succeeded, failed, blocked, pending` with observed evidence and `run`.
 - `gates[]` records each independent check with `id, name, type, owner, criteria, decision` plus evidence. Use `automatic` with `passed/failed`, `manual` with `approved/rejected`, or `unverified` with `unknown`. Any configured gate may have `unknown` when the run decision is unavailable. A test, build, review or verification stage may use an empty array where appropriate. Deployment and publication require at least one gate entry. Use a gate with unverified ownership and unknown decision when the control is unknown. Describe the actual automatic trigger if no manual approval is configured. A role assignment or a successful build cannot establish that a human approved a release.

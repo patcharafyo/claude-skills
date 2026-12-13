@@ -1,5 +1,5 @@
 interface:
   display_name: "Architecture Diagram"
-  short_description: "Build interactive HTML and editable draw.io diagrams"
+  short_description: "Trace component graphs and review architecture results"
   brand_color: "#1D5BBF"
-  default_prompt: "Use $architecture-diagram to explain this system with infrastructure and data zones, functional flows, deployment gates and editable draw.io diagrams."
+  default_prompt: "Use $architecture-diagram to map this system in English with a searchable graph, traceable steps, scenario results and editable draw.io sheets."

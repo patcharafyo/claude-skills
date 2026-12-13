@@ -7,16 +7,26 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from architecture import load, render, require
+from drawio_export import cell_id
 from engineering import pages
+from graph import result_rows
 from playwright.sync_api import sync_playwright
 
 
 def verify_xml(xml, m):
     diagrams = ET.fromstring(xml).findall("diagram")
     require(
-        len(diagrams) == len(m["views"]) + len(pages(m)) + 1 + bool(m["edges"]),
+        len(diagrams) == len(m["views"]) + len(pages(m)) + 1 + bool(m["edges"]) + bool(result_rows(m)),
         "page count mismatch",
     )
+    if result_rows(m):
+        sheet = diagrams[-1]
+        require(sheet.get("id") == "_results", "missing result sheet")
+        values = {c.get("id"): c.get("value") for c in sheet.iter("mxCell")}
+        for i, row in enumerate(result_rows(m), 1):
+            for j, value in enumerate(row):
+                cell = values[f"_r{i}c{j}"]
+                require("".join(cell.split()) == "".join(value.split()), "result cell mismatch")
     for drawing, diagram in zip(pages(m), diagrams[len(m["views"]) :]):
         require(diagram.get("id") == drawing["id"], "engineering page mismatch")
         cells = diagram.findall("mxGraphModel/root/mxCell")
@@ -39,10 +49,29 @@ def verify_xml(xml, m):
             c.get("id")
             for c in cells
             if c.get("vertex") == "1"
-            and c.get("parent") == "1"
+            and "." not in c.get("id")
             and not c.get("id").startswith("_")
         }
-        expected = {k for row in v["grid"] for k in row if k}
+        expected = (
+            set(v["plan"]["cards"])
+            if "plan" in v
+            else {k for row in v["grid"] for k in row if k}
+        )
+        expected = {cell_id(k) for k in expected}
+        if "plan" in v:
+            by_id = {c.get("id"): c for c in cells}
+            frames = {
+                f["id"]: "_zone" + str(j) for j, f in enumerate(v["plan"]["frames"])
+            }
+            for k, item in [
+                *((frames[f["id"]], f) for f in v["plan"]["frames"]),
+                *v["plan"]["cards"].items(),
+            ]:
+                require(
+                    by_id[cell_id(k)].get("parent")
+                    == frames.get(item.get("parent"), "1"),
+                    "lost zone membership",
+                )
         require(
             vertices == expected and diagram.get("id") == v["id"],
             "native node mismatch",
@@ -55,14 +84,15 @@ def verify_xml(xml, m):
         require(
             edges
             == {
-                e["id"]: (e["from"], e["to"])
+                cell_id(e["id"]): (cell_id(e["from"]), cell_id(e["to"]))
                 for e in m["edges"]
                 if e["id"] in v["edges"]
             },
             "connection mismatch",
         )
         for k in edges:
-            badge = diagram.find(f".//mxCell[@id='{k}.badge']")
+            raw = k.removeprefix("@")
+            badge = diagram.find(f".//mxCell[@id='{raw}.badge']")
             require(
                 badge is not None
                 and badge.get("parent") == k
@@ -98,6 +128,84 @@ def mxcheck(browser, xml, client):
     print("mxGraph native decode and encode passed")
 
 
+def exercise_graph(p, f, m):
+    def act(name):
+        f.locator(f'[data-act="gx-{name}"]').first.click()
+
+    def mode(name):
+        f.locator(f'.gx-modes [data-act="gx-tab"][data-mode="{name}"]').click()
+
+    f.locator('[data-page="graph"]').click()
+    mode("map")
+    p.set_viewport_size({"width": 1366, "height": 768})
+    require(f.locator(".gx-stage .node").count(), "empty graph")
+    f.locator(".gx-stage .node").first.press("Enter")
+    require(f.locator(".gx-stage .node.on").count(), "node not selected")
+    # Click, immediate Enter and arrow-key selection exercise different focus paths.
+    for width, method in [(768,"click"), (390,"enter"), (1280,"arrow")]:
+        p.set_viewport_size({"width": width, "height": 720})
+        field = f.locator("#gx-search")
+        query = "#1" if m["edges"] else m["nodes"][0]["name"]
+        field.fill(query)
+        hit = f.locator("#gx-hits button").first
+        bounds = hit.bounding_box()
+        require(bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width+1, "lookup overflow")
+        key = hit.get_attribute("data-key")
+        if method == "click":
+            hit.click()
+        elif method == "enter":
+            field.press("Enter")
+        else:
+            field.press("ArrowDown")
+            hit.press("Enter")
+        require(f.locator(f'.gx-stage [data-focus="{key}"].on').count(), "graph lookup lost selection")
+        act("fit")
+        require(f.locator(".gx-stage").evaluate("""el=>el.scrollWidth<=el.clientWidth+1 &&
+              el.scrollHeight<=el.clientHeight+1 && el.getBoundingClientRect().height<=innerHeight"""),
+              "fit clipped the diagram")
+        require(f.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"graph page overflow")
+    act("plus")
+    act("minus")
+    if m.get("graph",{}).get("coreEdges"):
+        mode("map")
+        home = m["graph"].get("view",m["views"][0]["id"])
+        idx = next(i for i,v in enumerate(m["views"]) if v["id"]==home)
+        f.locator("#gx-view").select_option(str(idx))
+        act("show")
+        require(f.locator(".gx-stage .wire:visible").count()==len(m["views"][idx]["edges"]), "links missing")
+        act("show")
+    flows = m.get("engineering",{}).get("flows",[])
+    if flows:
+        mode("flow")
+        for i, flow in enumerate(flows):
+            f.locator("#gx-path").select_option(str(i))
+            for j, step in enumerate(flow["steps"]):
+                f.locator("#gx-strip button").nth(j).click()
+                wire = f.locator(f'.gx-stage .wire.on[data-focus="{step["edge"]}"] .link')
+                require(wire.count()==1, "unmapped flow step")
+                require(wire.get_attribute("marker-start" if step.get("reverse") else "marker-end"),
+                        "incorrect arrow direction")
+                require(step["output"] in f.locator("#gx-info").text_content(), "missing expected result")
+        act("reset")
+        act("play")
+        require(f.locator("#gx-play").text_content()=="Pause", "graph playback did not start")
+        act("play")
+    if m.get("scenarios"):
+        mode("results")
+        for i, scenario in enumerate(m["scenarios"]):
+            f.locator("#gx-case").select_option(str(i))
+            require(f.locator(".gx-result").count()==len(scenario["runs"]), "missing result")
+            for j, run in enumerate(scenario["runs"]):
+                card = f.locator(".gx-result").nth(j)
+                require(run["answer"] in card.text_content(), "incorrect answer")
+                require(len(run["steps"])==card.locator(".gx-timing button").count(), "missing timings")
+                card.locator(".gx-timing button").last.click()
+                require(run["steps"][-1]["got"] in f.locator("#gx-info").text_content(), "wrong step result")
+                mode("results")
+        act("timed")
+        require(f.locator("#seek").count()==1,"timed playback did not open")
+
+
 def exercise(p, f, m, dirpath, embedded):
     def click(act):
         f.locator('[data-act="' + act + '"]').first.click()
@@ -105,6 +213,7 @@ def exercise(p, f, m, dirpath, embedded):
     def tab(k):
         f.locator('[data-page="' + k + '"]').click()
 
+    tab("system")
     for width in (1440, 736, 375):
         p.set_viewport_size({"width": width, "height": 940})
         for mode in ("dark", "light"):
@@ -123,10 +232,30 @@ def exercise(p, f, m, dirpath, embedded):
                 f.locator("#view").select_option(str(i))
             require(f.locator(".map svg:visible").count() == 1, "missing visible map")
             require(f.locator(".map .wire").count() == len(v["edges"]), "missing wires")
-            faults = f.evaluate("""()=>[...document.querySelectorAll('.map .node text')].filter(t=>{
-               const b=t.getBBox(); const z=t.classList.contains('zone-name');
-               return b.x<(z?-136:-128)||b.x+b.width>(z?84:128)||parseFloat(getComputedStyle(t).fontSize)*t.getScreenCTM().a<11
+            faults = f.evaluate("""()=>[...document.querySelectorAll('.map .node text,.map .boundary text')].filter(t=>{
+               if(!t.textContent) return false; const b=t.getBBox(), parent=t.parentNode, w=parent.querySelector("rect").getBBox().width;
+               const over=t.classList.contains("zone-name") && b.x+b.width+4>parent.querySelector(".zone-meta").getBBox().x && parent.querySelector(".zone-meta").textContent;
+               return over || b.x<3 || b.x+b.width>w-3 || b.y<0 || b.y+b.height>parent.querySelector("rect").getBBox().height ||
+               (innerWidth>=1400 && parseFloat(getComputedStyle(t).fontSize)*t.getScreenCTM().a<10);
             }).map(t=>t.textContent)""")
+            if width == 1440:
+                hits = f.evaluate("""()=>{
+     const root=document.querySelector('.map svg'), items=[...root.querySelectorAll('.boundary text,.node .tile')].filter(t=>t.tagName!='text'||t.textContent);
+     let hits=[];
+     for(let l of root.querySelectorAll('.wire .link')){
+       let pts=Array.from(l.points);
+       const screen=pt=>pt.matrixTransform(l.getScreenCTM());
+       for(let i=1;i<pts.length;i++){
+        const a=screen(pts[i-1]),b=screen(pts[i]);
+        for (let t of items){
+          let r=t.getBoundingClientRect()
+          if(Math.max(a.x,b.x)>r.left-2&&Math.min(a.x,b.x)<r.right+2&&Math.max(a.y,b.y)>r.top-2&&Math.min(a.y,b.y)<r.bottom+2)hits.push([l.parentNode.dataset.focus,t.textContent||t.parentNode.dataset.focus])
+        }
+       }
+     }
+     return hits
+    }""")
+                require(not hits, f"wires cross headings or icons in {v['id']}: {hits}")
             require(not faults, f"shorten labels in {v['id']}: {faults}")
             require(
                 f.locator(".map .wire .badge").count() == len(v["edges"]),
@@ -142,20 +271,34 @@ def exercise(p, f, m, dirpath, embedded):
             require(f.locator("#inspect h3").count(), "node selection failed")
         if width < 820:
             click("expand")
-    if m.get("translations"):
-        click("language")
-        require(
-            f.locator("#title").text_content()
-            == m["translations"].get(m["title"], m["title"]),
-            "language switch",
-        )
-        click("language")
+    require(
+        not f.locator('[data-act="language"]').count()
+        and f.locator("#arch3").get_attribute("lang") == "en",
+        "expected English reader",
+    )
     p.set_viewport_size({"width": 1440, "height": 950})
+    click("fit-screen")
+    require(f.locator(".map.fit-screen svg").bounding_box()["height"] <= 761, "whole system did not fit")
+    click("fit-screen")
+    click("zoom")
+    click("zoom")
     for kind in ("infra", "data", "flows", "release"):
         subset = [d for d in pages(m) if d["kind"] == kind]
         if not subset:
             continue
         tab(kind)
+        require(f.locator(".overview-board:visible").count() == 1, "missing overview")
+        for width in (375, 1280, 1366, 1440):
+            p.set_viewport_size({"width":width, "height":850})
+            require(f.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"), "overview overflow")
+        f.locator(".overview-board [data-act=pick]").last.press("Enter")
+        require(f.locator(".inspector h3").count() == 1, "missing selected information")
+        require(f.locator(".overview-board [aria-pressed=true]").count() == 1, "missing selection")
+        click("spread")
+        require(f.locator(".engineering").count() == 1, "detail unavailable")
+        click("spread")
+        require(f.locator(".overview-board").count() == 1, "overview return failed")
+        click("spread")
         for i, d in enumerate(subset):
             if len(subset) > 1:
                 f.locator("#chapter").select_option(str(i))
@@ -191,6 +334,8 @@ def exercise(p, f, m, dirpath, embedded):
             require(
                 f.locator("#inspect h3").count() == 1, "missing engineering reference"
             )
+    exercise_graph(p, f, m)
+    p.set_viewport_size({"width":1440, "height":950})
     tab("links")
     rows = f.locator("tbody tr")
     require(rows.count() == len(m["edges"]), "missing table rows")
@@ -314,7 +459,31 @@ def exercise(p, f, m, dirpath, embedded):
         )
 
 
-def run(folder, mxclient=None):
+def fit_overviews(p):
+    """The entire main diagram should fit at normal zoom. Details may scroll."""
+    for width, height in ((1280,720), (1366,768)):
+        p.set_viewport_size({"width":width, "height":height})
+        for kind in ("infra","data","flows","release"):
+            tab = p.locator('[data-page="'+kind+'"]')
+            if not tab.count():
+                continue
+            tab.click()
+            p.evaluate("window.scrollTo(0,0)")
+            board = p.locator(".overview-board")
+            area = board.bounding_box()
+            require(area is not None, f"{kind} overview missing")
+            bottom = area["y"] + area["height"]
+            require(bottom<=height+1, f"{kind} overview ends at {bottom:.0f}px on {width}×{height}")
+            require(p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), f"{kind} page too wide")
+            require(board.evaluate("""el=>[el,...el.querySelectorAll("button")].every(
+                b=>b.scrollWidth<=b.clientWidth+1 || b.matches(".step-point,.stage-point"))"""),
+                f"{kind} has clipped content")
+            require(board.evaluate("""el=>[...el.querySelectorAll("use")].every(
+                u=>document.getElementById(u.getAttribute("href").slice(1)))"""), f"{kind} missing icon")
+            print(f"PASS {kind} at {width}×{height}, overview ends at {bottom:.0f}px")
+
+
+def run(folder, mxclient=None, fit=False):
     m = load(folder / "model.json")
     for name, data in render(m).items():
         if name != "model.json":
@@ -343,6 +512,8 @@ def run(folder, mxclient=None):
             else:
                 p.goto((folder / "index.html").resolve().as_uri())
                 f = p
+                if fit:
+                    fit_overviews(p)
             exercise(p, f, m, folder, embedded)
             require(not errors, str(errors))
             print(
@@ -363,5 +534,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("folder", type=Path)
     ap.add_argument("--mxclient", type=Path)
+    ap.add_argument("--fit-overviews", action="store_true", help="Check laptop-size engineering overviews")
     args = ap.parse_args()
-    run(args.folder, args.mxclient)
+    run(args.folder, args.mxclient, args.fit_overviews)

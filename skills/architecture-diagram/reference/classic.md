@@ -17,13 +17,13 @@ Use the parent skill folder as `<skill>`. Copy the template style, theme switch 
    connections not drawn.
 
 Drop a section only when it truly has nothing to say (e.g. no zoom-in for a system with
-no interesting inside). Never add other sections, with one exception below.
+no interesting inside). Include pipeline, environments, release and approvals in a full architecture document. Use the interactive generator for a corresponding draw.io file.
 
 ### Larger systems
 
 When the user asks for more detail, or the system has two or three parts that each
 deserve a closer look (an agent's routing, an ingest service, a vendor's API surface),
-repeat section 4 up to three times, each "Inside the <part>: …" with its own marker
+repeat section 4 for each relevant detail view, each "Inside the <part>: …" with its own marker
 suffix (`2`, `3`, `4`). Put detail there rather than in the overview: the overview may
 grow to about 920 units tall and 16 numbered connections, but past that it stops being
 readable. Zoom-ins carry no badges; their caption and the table explain them.
@@ -32,7 +32,7 @@ readable. Zoom-ins carry no badges; their caption and the table explain them.
 
 Keep these meanings fixed so every diagram reads the same way.
 
-- **Zone** (`.zone`): where it runs. One per machine, service or device.
+- **Zone** (`.zone`): where it runs. Group services that share a boundary. Nest related zones and use the named resource group and environment where known.
 - **Box** (`.box`): one component. A title, and a subtitle of 2–4 facts joined by " · ".
 - **Highlighted box** (`.hot`): the 1–3 components the story is about.
 - **Chips** (`.chip`): alternatives ("one chosen per task") or instances (Project A, B).

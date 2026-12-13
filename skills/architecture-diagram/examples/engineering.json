@@ -29,7 +29,23 @@
       "role": "Checks access and coordinates tools",
       "resource": "library-chat-demo",
       "size": "0.5 vCPU · 1 GiB",
-      "scale": "1–3 replicas · port 8000"
+      "scale": "1–3 replicas · port 8000",
+      "settings": [
+        {
+          "id": "tls",
+          "name": "HTTPS-only ingress",
+          "state": "enabled",
+          "status": "example",
+          "source": "Synthetic library design"
+        },
+        {
+          "id": "keys",
+          "name": "Local access keys",
+          "state": "disabled",
+          "status": "example",
+          "source": "Synthetic library design"
+        }
+      ]
     },
     {
       "id": "index",
@@ -125,22 +141,7 @@
   "views": [
     {
       "id": "overview",
-      "name": "Library services",
-      "grid": [
-        [
-          null,
-          "model"
-        ],
-        [
-          "reader",
-          "api",
-          "index"
-        ],
-        [
-          null,
-          "source"
-        ]
-      ],
+      "name": "The whole system",
       "edges": [
         "ask",
         "search",
@@ -152,7 +153,225 @@
       "level": "overview",
       "highlight": [
         "api"
-      ]
+      ],
+      "plan": {
+        "size": [
+          1240,
+          684
+        ],
+        "frames": [
+          {
+            "id": "external",
+            "title": "Public channels",
+            "meta": "External",
+            "rect": [
+              16,
+              16,
+              290,
+              652
+            ]
+          },
+          {
+            "id": "cloud",
+            "title": "Library sandbox",
+            "meta": "DEV",
+            "rect": [
+              366,
+              16,
+              858,
+              652
+            ],
+            "icon": "ic-subscription"
+          },
+          {
+            "id": "compute",
+            "title": "rg-library-dev",
+            "meta": "Compute",
+            "parent": "cloud",
+            "rect": [
+              388,
+              238,
+              366,
+              190
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "data",
+            "title": "rg-library-data-dev",
+            "meta": "Data",
+            "parent": "cloud",
+            "rect": [
+              844,
+              238,
+              358,
+              190
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "ai",
+            "title": "rg-library-ai-dev",
+            "meta": "Inference",
+            "parent": "cloud",
+            "rect": [
+              388,
+              478,
+              366,
+              164
+            ],
+            "icon": "ic-rg"
+          }
+        ],
+        "cards": {
+          "reader": {
+            "parent": "external",
+            "rect": [
+              38,
+              280,
+              246,
+              100
+            ],
+            "lines": [
+              "Browser",
+              "Asks a question"
+            ]
+          },
+          "api": {
+            "parent": "compute",
+            "rect": [
+              420,
+              290,
+              302,
+              100
+            ],
+            "lines": [
+              "library-chat-demo",
+              "Checks access and calls tools"
+            ]
+          },
+          "source": {
+            "parent": "external",
+            "rect": [
+              38,
+              70,
+              246,
+              90
+            ],
+            "lines": [
+              "Schedule",
+              "Publishes changes"
+            ]
+          },
+          "index": {
+            "parent": "data",
+            "rect": [
+              870,
+              290,
+              300,
+              100
+            ],
+            "lines": [
+              "library-index-demo",
+              "Matches passages"
+            ]
+          },
+          "model": {
+            "parent": "ai",
+            "rect": [
+              420,
+              528,
+              302,
+              90
+            ],
+            "lines": [
+              "Inference endpoint",
+              "Drafts the reply"
+            ]
+          }
+        },
+        "routes": {
+          "ask": {
+            "points": [
+              [
+                284,
+                330
+              ],
+              [
+                420,
+                330
+              ]
+            ],
+            "label": "Question",
+            "accent": true
+          },
+          "search": {
+            "points": [
+              [
+                722,
+                340
+              ],
+              [
+                870,
+                340
+              ]
+            ],
+            "label": "Search",
+            "accent": true
+          },
+          "answer": {
+            "points": [
+              [
+                560,
+                390
+              ],
+              [
+                560,
+                528
+              ]
+            ],
+            "label": "Prompt"
+          },
+          "sync": {
+            "points": [
+              [
+                284,
+                114
+              ],
+              [
+                1020,
+                114
+              ],
+              [
+                1020,
+                290
+              ]
+            ],
+            "label": "Refresh index"
+          },
+          "lookup": {
+            "points": [
+              [
+                570,
+                290
+              ],
+              [
+                570,
+                192
+              ],
+              [
+                160,
+                192
+              ],
+              [
+                160,
+                160
+              ]
+            ],
+            "label": "Read schedule"
+          }
+        }
+      }
     },
     {
       "id": "deployment",
@@ -195,6 +414,248 @@
       "highlight": [
         "index"
       ]
+    },
+    {
+      "id": "request",
+      "name": "Request paths",
+      "edges": [
+        "ask",
+        "search",
+        "answer",
+        "sync",
+        "lookup"
+      ],
+      "note": "The assistant checks the search index and can also read the schedule directly.",
+      "level": "detail",
+      "highlight": [
+        "api"
+      ],
+      "plan": {
+        "size": [
+          1240,
+          402
+        ],
+        "frames": [
+          {
+            "id": "external",
+            "title": "Public channels",
+            "meta": "External",
+            "rect": [
+              10,
+              8,
+              258,
+              386
+            ]
+          },
+          {
+            "id": "cloud",
+            "title": "Library sandbox",
+            "meta": "DEV",
+            "rect": [
+              334,
+              8,
+              898,
+              386
+            ],
+            "icon": "ic-subscription"
+          },
+          {
+            "id": "compute",
+            "title": "rg-library-dev",
+            "meta": "Compute",
+            "parent": "cloud",
+            "rect": [
+              354,
+              178,
+              336,
+              193
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "data",
+            "title": "rg-library-data-dev",
+            "meta": "Data",
+            "parent": "cloud",
+            "rect": [
+              855,
+              48,
+              357,
+              151
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "ai",
+            "title": "rg-library-ai-dev",
+            "meta": "Inference",
+            "parent": "cloud",
+            "rect": [
+              855,
+              224,
+              357,
+              151
+            ],
+            "icon": "ic-rg"
+          }
+        ],
+        "cards": {
+          "reader": {
+            "parent": "external",
+            "rect": [
+              30,
+              240,
+              218,
+              90
+            ],
+            "lines": [
+              "Browser",
+              "Asks a question"
+            ]
+          },
+          "api": {
+            "parent": "compute",
+            "rect": [
+              380,
+              240,
+              284,
+              90
+            ],
+            "lines": [
+              "library-chat-demo",
+              "Checks access and calls tools"
+            ]
+          },
+          "source": {
+            "parent": "external",
+            "rect": [
+              30,
+              69,
+              218,
+              86
+            ],
+            "lines": [
+              "Schedule",
+              "Publishes changes"
+            ]
+          },
+          "index": {
+            "parent": "data",
+            "rect": [
+              877,
+              96,
+              310,
+              86
+            ],
+            "lines": [
+              "library-index-demo",
+              "Matches passages"
+            ]
+          },
+          "model": {
+            "parent": "ai",
+            "rect": [
+              877,
+              272,
+              310,
+              86
+            ],
+            "lines": [
+              "Inference endpoint",
+              "Drafts the reply"
+            ]
+          }
+        },
+        "routes": {
+          "ask": {
+            "points": [
+              [
+                248,
+                285
+              ],
+              [
+                380,
+                285
+              ]
+            ],
+            "label": "Question",
+            "accent": true
+          },
+          "search": {
+            "points": [
+              [
+                664,
+                266
+              ],
+              [
+                756,
+                266
+              ],
+              [
+                756,
+                166
+              ],
+              [
+                877,
+                166
+              ]
+            ],
+            "label": "Search",
+            "accent": true
+          },
+          "answer": {
+            "points": [
+              [
+                664,
+                315
+              ],
+              [
+                877,
+                315
+              ]
+            ],
+            "label": "Prompt"
+          },
+          "sync": {
+            "points": [
+              [
+                248,
+                113
+              ],
+              [
+                877,
+                113
+              ]
+            ],
+            "label": "Refresh index"
+          },
+          "lookup": {
+            "points": [
+              [
+                380,
+                254
+              ],
+              [
+                302,
+                254
+              ],
+              [
+                302,
+                188
+              ],
+              [
+                166,
+                188
+              ],
+              [
+                166,
+                155
+              ]
+            ],
+            "label": "Read schedule"
+          }
+        }
+      }
     }
   ],
   "scenarios": [
@@ -394,19 +855,6 @@
     "Only visible passages can be quoted.",
     "When no current schedule exists, state the limitation."
   ],
-  "translations": {
-    "How the library answers a question": "ห้องสมุดตอบคำถามอย่างไร",
-    "What time does the library close on Friday?": "วันศุกร์ห้องสมุดปิดกี่โมง",
-    "Architecture": "สถาปัตยกรรม",
-    "Connections": "การเชื่อมต่อ",
-    "Costs": "ค่าใช้จ่าย",
-    "Playback": "เล่นซ้ำ",
-    "Evidence": "หลักฐาน",
-    "Reader": "ผู้อ่าน",
-    "Assistant": "ผู้ช่วย",
-    "Search index": "ดัชนีค้นหา",
-    "Library services": "บริการห้องสมุด"
-  },
   "engineering": {
     "zones": [
       {
@@ -663,5 +1111,12 @@
         ]
       }
     ]
+  },
+  "graph": {
+    "view": "request",
+    "flowViews": {
+      "hours": "request"
+    },
+    "resultsSheet": true
   }
 }

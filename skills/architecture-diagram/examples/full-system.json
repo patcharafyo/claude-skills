@@ -1,0 +1,1786 @@
+{
+  "title": "Library knowledge service",
+  "summary": "Readers ask questions about the library. A scheduled worker archives the published calendar and updates the search index.",
+  "version": "Library · DEV · example",
+  "date": "2026-01-01",
+  "accent": "blue",
+  "note": "Synthetic architecture. All names, events, rates and release gates are illustrative.",
+  "nodes": [
+    {
+      "id": "reader",
+      "name": "Reader",
+      "zone": "Browser",
+      "tech": "Web chat",
+      "icon": "g-person",
+      "detail": "Sends a question and receives the answer.",
+      "status": "example",
+      "role": "Asks a question"
+    },
+    {
+      "id": "api",
+      "name": "Assistant",
+      "zone": "Azure Container Apps",
+      "tech": "Chat API",
+      "icon": "ic-aca",
+      "detail": "Checks membership and builds a cited response.",
+      "status": "example",
+      "identity": "Session",
+      "limit": "20 requests per minute",
+      "role": "Checks access and coordinates tools",
+      "resource": "library-chat-demo",
+      "size": "0.5 vCPU · 1 GiB",
+      "scale": "1–3 replicas · port 8000",
+      "settings": [
+        {
+          "id": "tls",
+          "name": "HTTPS-only ingress",
+          "state": "enabled",
+          "status": "example",
+          "source": "Synthetic library design"
+        },
+        {
+          "id": "keys",
+          "name": "Local access keys",
+          "state": "disabled",
+          "status": "example",
+          "source": "Synthetic library design"
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "Search index",
+      "zone": "Azure Cosmos DB",
+      "tech": "Passages and dates",
+      "icon": "ic-cosmos",
+      "detail": "Finds policy pages visible to the reader.",
+      "status": "example",
+      "role": "Returns matching passages",
+      "resource": "library-index-demo",
+      "size": "Database · Library",
+      "scale": "Serverless · example"
+    },
+    {
+      "id": "source",
+      "name": "Opening hours",
+      "zone": "Library",
+      "tech": "Published schedule",
+      "icon": "g-book",
+      "detail": "Holds term and holiday hours.",
+      "status": "example",
+      "role": "Provides the latest schedule"
+    },
+    {
+      "id": "model",
+      "name": "Language model",
+      "zone": "Microsoft Foundry",
+      "tech": "Answer generation",
+      "icon": "ic-foundry",
+      "detail": "Produces a short answer from the selected passage.",
+      "status": "example",
+      "role": "Drafts the reply"
+    },
+    {
+      "id": "login",
+      "name": "Reader identity",
+      "zone": "Microsoft Entra ID",
+      "icon": "ic-appreg",
+      "resource": "library-reader",
+      "size": "Single tenant",
+      "scale": "Delegated access",
+      "role": "Signs in library members.",
+      "detail": "Signs in library members.",
+      "identity": "Reader account",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "delivery",
+      "name": "Delivery pipeline",
+      "zone": "Azure DevOps",
+      "icon": "ic-devops",
+      "resource": "library-ci",
+      "size": "Hosted agent",
+      "scale": "Reviewed merge",
+      "role": "Builds and promotes the library image.",
+      "detail": "Builds and promotes the library image.",
+      "identity": "Federated connection",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "registry",
+      "name": "Image registry",
+      "zone": "Container Registry",
+      "icon": "ic-acr",
+      "resource": "libraryimages",
+      "size": "Basic",
+      "scale": "One approved digest",
+      "role": "Stores the signed application image.",
+      "detail": "Stores the signed application image.",
+      "identity": "Repository roles",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "importer",
+      "name": "Calendar worker",
+      "zone": "Container Apps Jobs",
+      "icon": "ic-aca",
+      "resource": "library-calendar",
+      "size": "0.5 vCPU · 1 GiB",
+      "scale": "Every hour",
+      "role": "Snapshots approved calendar revisions and refreshes the index.",
+      "detail": "Snapshots approved calendar revisions and refreshes the index.",
+      "identity": "Calendar identity",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "archive",
+      "name": "Source archive",
+      "zone": "Azure Blob Storage",
+      "icon": "ic-blob",
+      "resource": "libraryarchive",
+      "size": "Hot · LRS",
+      "scale": "30-day snapshots",
+      "role": "Stores versioned calendars for recovery.",
+      "detail": "Stores versioned calendars for recovery.",
+      "identity": "Blob contributor",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "vault",
+      "name": "Secret references",
+      "zone": "Azure Key Vault",
+      "icon": "ic-kv",
+      "resource": "library-vault-dev",
+      "size": "Standard",
+      "scale": "Secret-level access",
+      "role": "Resolves the calendar service credential by reference.",
+      "detail": "Resolves the calendar service credential by reference.",
+      "identity": "Calendar identity",
+      "status": "example",
+      "source": "Fictional library design"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ask",
+      "name": "Question",
+      "from": "reader",
+      "to": "api",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Session",
+      "detail": "Question and cited reply.",
+      "status": "example"
+    },
+    {
+      "id": "search",
+      "name": "Search",
+      "from": "api",
+      "to": "index",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Service identity",
+      "detail": "Keywords and reader scope. Returns matching text.",
+      "status": "example"
+    },
+    {
+      "id": "answer",
+      "name": "Draft",
+      "from": "api",
+      "to": "model",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Service identity",
+      "detail": "Prompt and permitted excerpts.",
+      "status": "example"
+    },
+    {
+      "id": "sync",
+      "name": "Update index",
+      "from": "importer",
+      "to": "index",
+      "protocol": "Batch",
+      "auth": "Import role",
+      "detail": "Updates the search index with the archived schedule revision.",
+      "status": "example"
+    },
+    {
+      "id": "lookup",
+      "name": "Read schedule",
+      "from": "api",
+      "to": "source",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Reader scope",
+      "detail": "Request current schedule from the source.",
+      "status": "example",
+      "short": "Read hours"
+    },
+    {
+      "id": "signin",
+      "name": "Sign in",
+      "protocol": "HTTPS",
+      "auth": "Reader account",
+      "detail": "Return the membership token.",
+      "deploy": false,
+      "both": true,
+      "from": "reader",
+      "to": "login",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "publish",
+      "name": "Push image",
+      "protocol": "HTTPS",
+      "auth": "Federated connection",
+      "detail": "Push a signed digest.",
+      "deploy": true,
+      "both": false,
+      "from": "delivery",
+      "to": "registry",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "deploy",
+      "name": "Release",
+      "protocol": "HTTPS",
+      "auth": "Federated connection",
+      "detail": "Deploy the approved API image.",
+      "deploy": true,
+      "both": false,
+      "from": "delivery",
+      "to": "api",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "pull",
+      "name": "Pull image",
+      "protocol": "HTTPS",
+      "auth": "Image reader",
+      "detail": "Load the selected revision at startup.",
+      "deploy": true,
+      "both": false,
+      "from": "api",
+      "to": "registry",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "readSource",
+      "name": "Fetch changes",
+      "protocol": "HTTPS",
+      "auth": "Calendar reader",
+      "detail": "Read calendar revisions for this term.",
+      "deploy": false,
+      "both": true,
+      "from": "importer",
+      "to": "source",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "snapshot",
+      "name": "Archive",
+      "protocol": "HTTPS",
+      "auth": "Blob contributor",
+      "detail": "Save the source and revision number.",
+      "deploy": false,
+      "both": false,
+      "from": "importer",
+      "to": "archive",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "secret",
+      "name": "Resolve access",
+      "protocol": "HTTPS",
+      "auth": "Calendar identity",
+      "detail": "Resolve the calendar credential at runtime.",
+      "deploy": false,
+      "both": false,
+      "from": "importer",
+      "to": "vault",
+      "status": "example",
+      "source": "Fictional library design"
+    },
+    {
+      "id": "restore",
+      "name": "Restore",
+      "protocol": "HTTPS",
+      "auth": "Blob reader",
+      "detail": "Read the last successful revision for recovery.",
+      "deploy": false,
+      "both": true,
+      "from": "importer",
+      "to": "archive",
+      "status": "example",
+      "source": "Fictional library design"
+    }
+  ],
+  "views": [
+    {
+      "id": "whole",
+      "name": "The whole system",
+      "level": "overview",
+      "note": "The assistant searches the index and cites the term calendar. The hourly worker archives each update before indexing. Dashed arrows show release and startup.",
+      "edges": [
+        "ask",
+        "search",
+        "answer",
+        "sync",
+        "lookup",
+        "signin",
+        "publish",
+        "deploy",
+        "pull",
+        "readSource",
+        "snapshot",
+        "secret",
+        "restore"
+      ],
+      "plan": {
+        "size": [
+          1456,
+          930
+        ],
+        "frames": [
+          {
+            "id": "tenant",
+            "title": "Microsoft Entra ID",
+            "meta": "Library",
+            "rect": [
+              14,
+              12,
+              296,
+              158
+            ]
+          },
+          {
+            "id": "browser",
+            "title": "Browser",
+            "meta": "Public client",
+            "rect": [
+              400,
+              12,
+              300,
+              158
+            ]
+          },
+          {
+            "id": "site",
+            "title": "Library website",
+            "meta": "Published",
+            "rect": [
+              770,
+              12,
+              300,
+              158
+            ]
+          },
+          {
+            "id": "ops",
+            "title": "Azure DevOps",
+            "meta": "CI/CD",
+            "rect": [
+              1142,
+              12,
+              300,
+              158
+            ],
+            "icon": "ic-devops"
+          },
+          {
+            "id": "cloud",
+            "title": "Library sandbox",
+            "meta": "DEV · West Europe",
+            "rect": [
+              14,
+              258,
+              1428,
+              658
+            ],
+            "icon": "ic-subscription"
+          },
+          {
+            "id": "runtime",
+            "title": "rg-library-dev",
+            "meta": "Application services",
+            "rect": [
+              34,
+              302,
+              1388,
+              290
+            ],
+            "parent": "cloud",
+            "icon": "ic-rg"
+          },
+          {
+            "id": "env",
+            "title": "vnet-books / snet-app",
+            "meta": "Zone 1",
+            "rect": [
+              348,
+              352,
+              745,
+              212
+            ],
+            "parent": "runtime",
+            "icon": "ic-acaenv"
+          },
+          {
+            "id": "models",
+            "title": "rg-library-ai-dev",
+            "meta": "Inference",
+            "rect": [
+              34,
+              720,
+              366,
+              172
+            ],
+            "parent": "cloud",
+            "icon": "ic-rg"
+          },
+          {
+            "id": "stores",
+            "title": "rg-library-data-dev",
+            "meta": "Private endpoints · snet-data",
+            "rect": [
+              455,
+              720,
+              967,
+              172
+            ],
+            "parent": "cloud",
+            "icon": "ic-rg"
+          }
+        ],
+        "cards": {
+          "login": {
+            "parent": "tenant",
+            "rect": [
+              34,
+              62,
+              256,
+              90
+            ],
+            "lines": [
+              "library-reader",
+              "Membership token"
+            ]
+          },
+          "reader": {
+            "parent": "browser",
+            "rect": [
+              420,
+              62,
+              260,
+              90
+            ],
+            "lines": [
+              "Library chat",
+              "Signed-in member"
+            ]
+          },
+          "source": {
+            "parent": "site",
+            "rect": [
+              790,
+              62,
+              260,
+              90
+            ],
+            "lines": [
+              "Term calendar",
+              "Published revisions"
+            ]
+          },
+          "delivery": {
+            "parent": "ops",
+            "rect": [
+              1162,
+              62,
+              260,
+              90
+            ],
+            "lines": [
+              "library-ci",
+              "Deploy by digest"
+            ]
+          },
+          "registry": {
+            "parent": "runtime",
+            "rect": [
+              55,
+              420,
+              250,
+              90
+            ],
+            "lines": [
+              "libraryimages",
+              "Basic · signed image"
+            ]
+          },
+          "api": {
+            "parent": "env",
+            "rect": [
+              390,
+              420,
+              290,
+              90
+            ],
+            "lines": [
+              "library-chat-demo",
+              "0.5 vCPU · 1 GiB · 1–3 replicas"
+            ]
+          },
+          "importer": {
+            "parent": "env",
+            "rect": [
+              790,
+              420,
+              260,
+              90
+            ],
+            "lines": [
+              "library-calendar",
+              "0.5 vCPU · 1 GiB · hourly"
+            ]
+          },
+          "vault": {
+            "parent": "runtime",
+            "rect": [
+              1150,
+              420,
+              250,
+              90
+            ],
+            "lines": [
+              "library-vault-dev",
+              "Secret-level access"
+            ]
+          },
+          "model": {
+            "parent": "models",
+            "rect": [
+              61,
+              775,
+              312,
+              90
+            ],
+            "lines": [
+              "Inference endpoint",
+              "Cited responses"
+            ]
+          },
+          "index": {
+            "parent": "stores",
+            "rect": [
+              524,
+              775,
+              325,
+              90
+            ],
+            "lines": [
+              "library-index-demo",
+              "Zone redundant"
+            ]
+          },
+          "archive": {
+            "parent": "stores",
+            "rect": [
+              1028,
+              775,
+              315,
+              90
+            ],
+            "lines": [
+              "libraryarchive",
+              "Hot · locally redundant"
+            ]
+          }
+        },
+        "routes": {
+          "ask": {
+            "points": [
+              [
+                535,
+                152
+              ],
+              [
+                535,
+                420
+              ]
+            ],
+            "label": "Question",
+            "accent": true
+          },
+          "search": {
+            "points": [
+              [
+                620,
+                510
+              ],
+              [
+                620,
+                775
+              ]
+            ],
+            "label": "Search",
+            "accent": true
+          },
+          "answer": {
+            "points": [
+              [
+                460,
+                510
+              ],
+              [
+                460,
+                650
+              ],
+              [
+                213,
+                650
+              ],
+              [
+                213,
+                775
+              ]
+            ],
+            "label": "Draft",
+            "accent": true
+          },
+          "sync": {
+            "points": [
+              [
+                830,
+                510
+              ],
+              [
+                830,
+                635
+              ],
+              [
+                742,
+                635
+              ],
+              [
+                742,
+                775
+              ]
+            ],
+            "label": "Index",
+            "accent": false
+          },
+          "lookup": {
+            "points": [
+              [
+                624,
+                420
+              ],
+              [
+                624,
+                202
+              ],
+              [
+                818,
+                202
+              ],
+              [
+                818,
+                152
+              ]
+            ],
+            "label": "Read hours",
+            "accent": false
+          },
+          "signin": {
+            "points": [
+              [
+                420,
+                107
+              ],
+              [
+                290,
+                107
+              ]
+            ],
+            "label": "Sign in",
+            "accent": false
+          },
+          "publish": {
+            "points": [
+              [
+                1197,
+                152
+              ],
+              [
+                1197,
+                234
+              ],
+              [
+                224,
+                234
+              ],
+              [
+                224,
+                420
+              ]
+            ],
+            "label": "Push",
+            "accent": false
+          },
+          "deploy": {
+            "points": [
+              [
+                1280,
+                152
+              ],
+              [
+                1280,
+                282
+              ],
+              [
+                668,
+                282
+              ],
+              [
+                668,
+                420
+              ]
+            ],
+            "label": "Release",
+            "accent": false
+          },
+          "pull": {
+            "points": [
+              [
+                390,
+                464
+              ],
+              [
+                305,
+                464
+              ]
+            ],
+            "label": "Pull",
+            "accent": false
+          },
+          "readSource": {
+            "points": [
+              [
+                916,
+                420
+              ],
+              [
+                916,
+                152
+              ]
+            ],
+            "label": "Fetch",
+            "accent": false
+          },
+          "snapshot": {
+            "points": [
+              [
+                947,
+                510
+              ],
+              [
+                947,
+                656
+              ],
+              [
+                1090,
+                656
+              ],
+              [
+                1090,
+                775
+              ]
+            ],
+            "label": "Archive",
+            "accent": false
+          },
+          "secret": {
+            "points": [
+              [
+                1050,
+                464
+              ],
+              [
+                1150,
+                464
+              ]
+            ],
+            "label": "Credential",
+            "accent": false
+          },
+          "restore": {
+            "points": [
+              [
+                1006,
+                510
+              ],
+              [
+                1006,
+                614
+              ],
+              [
+                1162,
+                614
+              ],
+              [
+                1162,
+                775
+              ]
+            ],
+            "label": "Recover",
+            "accent": false
+          }
+        }
+      }
+    },
+    {
+      "id": "deployment",
+      "name": "Deployment and sizing",
+      "grid": [
+        [
+          "reader",
+          "api",
+          "index"
+        ],
+        [
+          null,
+          "model",
+          null
+        ]
+      ],
+      "edges": [
+        "ask",
+        "search",
+        "answer"
+      ],
+      "note": "Example resource names and sizing.",
+      "highlight": [
+        "api"
+      ]
+    },
+    {
+      "id": "refresh",
+      "name": "Archive and index",
+      "grid": [
+        [
+          null,
+          "source",
+          null
+        ],
+        [
+          "index",
+          "importer",
+          "vault"
+        ],
+        [
+          null,
+          "archive",
+          null
+        ]
+      ],
+      "edges": [
+        "readSource",
+        "secret",
+        "snapshot",
+        "sync"
+      ],
+      "note": "Archive approved revisions before changing the search index."
+    },
+    {
+      "id": "request",
+      "name": "Request paths",
+      "edges": [
+        "ask",
+        "search",
+        "answer",
+        "lookup"
+      ],
+      "note": "The assistant checks the search index and can also read the schedule directly.",
+      "level": "detail",
+      "highlight": [
+        "api"
+      ],
+      "plan": {
+        "size": [
+          1240,
+          402
+        ],
+        "frames": [
+          {
+            "id": "external",
+            "title": "Public channels",
+            "meta": "External",
+            "rect": [
+              10,
+              8,
+              258,
+              386
+            ]
+          },
+          {
+            "id": "cloud",
+            "title": "Library sandbox",
+            "meta": "DEV",
+            "rect": [
+              334,
+              8,
+              898,
+              386
+            ],
+            "icon": "ic-subscription"
+          },
+          {
+            "id": "compute",
+            "title": "rg-library-dev",
+            "meta": "Compute",
+            "parent": "cloud",
+            "rect": [
+              354,
+              178,
+              336,
+              193
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "data",
+            "title": "rg-library-data-dev",
+            "meta": "Data",
+            "parent": "cloud",
+            "rect": [
+              855,
+              48,
+              357,
+              151
+            ],
+            "icon": "ic-rg"
+          },
+          {
+            "id": "ai",
+            "title": "rg-library-ai-dev",
+            "meta": "Inference",
+            "parent": "cloud",
+            "rect": [
+              855,
+              224,
+              357,
+              151
+            ],
+            "icon": "ic-rg"
+          }
+        ],
+        "cards": {
+          "reader": {
+            "parent": "external",
+            "rect": [
+              30,
+              240,
+              218,
+              90
+            ],
+            "lines": [
+              "Browser",
+              "Asks a question"
+            ]
+          },
+          "api": {
+            "parent": "compute",
+            "rect": [
+              380,
+              240,
+              284,
+              90
+            ],
+            "lines": [
+              "library-chat-demo",
+              "Checks access and calls tools"
+            ]
+          },
+          "source": {
+            "parent": "external",
+            "rect": [
+              30,
+              69,
+              218,
+              86
+            ],
+            "lines": [
+              "Schedule",
+              "Publishes changes"
+            ]
+          },
+          "index": {
+            "parent": "data",
+            "rect": [
+              877,
+              96,
+              310,
+              86
+            ],
+            "lines": [
+              "library-index-demo",
+              "Matches passages"
+            ]
+          },
+          "model": {
+            "parent": "ai",
+            "rect": [
+              877,
+              272,
+              310,
+              86
+            ],
+            "lines": [
+              "Inference endpoint",
+              "Drafts the reply"
+            ]
+          }
+        },
+        "routes": {
+          "ask": {
+            "points": [
+              [
+                248,
+                285
+              ],
+              [
+                380,
+                285
+              ]
+            ],
+            "label": "Question",
+            "accent": true
+          },
+          "search": {
+            "points": [
+              [
+                664,
+                266
+              ],
+              [
+                756,
+                266
+              ],
+              [
+                756,
+                166
+              ],
+              [
+                877,
+                166
+              ]
+            ],
+            "label": "Search",
+            "accent": true
+          },
+          "answer": {
+            "points": [
+              [
+                664,
+                315
+              ],
+              [
+                877,
+                315
+              ]
+            ],
+            "label": "Prompt"
+          },
+          "lookup": {
+            "points": [
+              [
+                380,
+                254
+              ],
+              [
+                302,
+                254
+              ],
+              [
+                302,
+                188
+              ],
+              [
+                166,
+                188
+              ],
+              [
+                166,
+                155
+              ]
+            ],
+            "label": "Read schedule"
+          }
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "hours",
+      "view": "request",
+      "name": "Find closing time",
+      "question": "What time does the library close on Friday?",
+      "basis": "Synthetic traces · seconds from request",
+      "expected": "Friday at 18:00.",
+      "runs": [
+        {
+          "name": "Indexed search",
+          "total": 6,
+          "use": [
+            [
+              2,
+              250,
+              0.001
+            ],
+            [
+              6,
+              540,
+              0.003
+            ]
+          ],
+          "steps": [
+            {
+              "edge": "ask",
+              "tool": "Chat",
+              "t0": 0,
+              "t1": 1,
+              "ask": "Identify the day",
+              "got": "Friday"
+            },
+            {
+              "edge": "search",
+              "tool": "Search",
+              "t0": 1,
+              "t1": 3,
+              "ask": "Friday closing time",
+              "got": "One schedule",
+              "evidence": "Opening hours, page 1"
+            },
+            {
+              "edge": "answer",
+              "tool": "Draft",
+              "t0": 3.5,
+              "t1": 5,
+              "ask": "Cite the schedule",
+              "got": "Friday at 18:00"
+            }
+          ],
+          "answer": "It closes at 18:00 on Friday.",
+          "refs": [
+            "Opening hours, page 1"
+          ],
+          "result": "Correct"
+        },
+        {
+          "name": "Read the schedule",
+          "total": 9,
+          "steps": [
+            {
+              "edge": "lookup",
+              "tool": "Read",
+              "t0": 0,
+              "t1": 7,
+              "ask": "Get this term’s schedule",
+              "got": "Five weekdays"
+            },
+            {
+              "edge": "answer",
+              "tool": "Draft",
+              "t0": 7,
+              "t1": 8,
+              "ask": "Read Friday",
+              "got": "18:00"
+            }
+          ],
+          "answer": "Friday closing time is 18:00.",
+          "result": "Correct",
+          "use": [
+            [
+              9,
+              900,
+              0.005
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "incomplete",
+      "view": "request",
+      "name": "Missing evidence",
+      "question": "What are the holiday hours?",
+      "basis": "Illustrative exception",
+      "runs": [
+        {
+          "name": "Holiday lookup",
+          "total": 4,
+          "steps": [
+            {
+              "edge": "search",
+              "t0": 0,
+              "t1": 2,
+              "tool": "Search",
+              "ask": "Holiday opening hours",
+              "got": "No current schedule"
+            }
+          ],
+          "answer": "No holiday hours have been published.",
+          "result": "Insufficient evidence to give a time."
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar update",
+      "view": "refresh",
+      "question": "Can the new term calendar be published?",
+      "basis": "Simulated job with an unavailable archive · seconds from start",
+      "runs": [
+        {
+          "name": "Archive unavailable",
+          "total": 5,
+          "result": "Publication deferred",
+          "answer": "The index still contains the previous term. Retry after archive storage recovers.",
+          "refs": [
+            "Synthetic job log · revision 8"
+          ],
+          "steps": [
+            {
+              "edge": "secret",
+              "t0": 0,
+              "t1": 1,
+              "tool": "Identity",
+              "ask": "Request calendar access",
+              "got": "Access granted"
+            },
+            {
+              "edge": "readSource",
+              "t0": 1,
+              "t1": 3,
+              "tool": "Fetch",
+              "ask": "Check for the next term",
+              "got": "Revision 8"
+            },
+            {
+              "edge": "snapshot",
+              "t0": 3,
+              "t1": 5,
+              "tool": "Archive",
+              "ask": "Save revision 8",
+              "got": "Storage unavailable",
+              "evidence": "Synthetic storage event 03"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "costs": [
+    {
+      "id": "example",
+      "name": "Library demand",
+      "currency": "USD",
+      "basis": "Synthetic planning example. Edit a rate or quantity to compare costs.",
+      "exclusions": "Tax and support. The example has no training cost.",
+      "lines": [
+        {
+          "id": "host",
+          "name": "Hosting",
+          "period": "monthly",
+          "kind": "platform",
+          "qty": 2,
+          "per": 1,
+          "unit": "instances",
+          "rate": 10,
+          "basis": "Sample flat fee"
+        },
+        {
+          "id": "pages",
+          "name": "Initial scan",
+          "period": "once",
+          "kind": "ocr",
+          "qty": 1500,
+          "per": 1000,
+          "unit": "pages",
+          "rate": 4,
+          "basis": "Scanned pages only"
+        },
+        {
+          "id": "embedding",
+          "name": "Initial index",
+          "period": "once",
+          "kind": "embeddings",
+          "qty": 500000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 0.1,
+          "basis": "One import"
+        },
+        {
+          "id": "askIn",
+          "name": "Input tokens",
+          "period": "monthly",
+          "kind": "model",
+          "qty": 4000000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 2,
+          "basis": "Assumes 2,000 questions"
+        },
+        {
+          "id": "askOut",
+          "name": "Output tokens",
+          "period": "monthly",
+          "kind": "model",
+          "qty": 500000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 6,
+          "basis": "250 output tokens per question"
+        },
+        {
+          "id": "rank",
+          "name": "Reranking",
+          "period": "monthly",
+          "kind": "ranking",
+          "qty": 2000,
+          "per": 1000,
+          "unit": "calls",
+          "rate": null,
+          "basis": "Rate unknown"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "Only visible passages can be quoted.",
+    "When no current schedule exists, state the limitation."
+  ],
+  "engineering": {
+    "zones": [
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "clients",
+        "name": "Readers and content owners",
+        "environment": "DEV",
+        "region": "Off platform",
+        "account": "Library",
+        "group": "External",
+        "network": "Public client and library website",
+        "nodes": [
+          "reader",
+          "source"
+        ],
+        "owner": "Library operations",
+        "availability": "Outside management scope"
+      },
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "compute",
+        "name": "Application services",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "group": "rg-library-dev",
+        "network": "vnet-books / snet-app · HTTPS ingress",
+        "nodes": [
+          "api",
+          "importer"
+        ],
+        "owner": "Library operations",
+        "availability": "Zone 1"
+      },
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "store",
+        "name": "Data services",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "group": "rg-library-data-dev",
+        "network": "Private endpoint · snet-data",
+        "nodes": [
+          "index"
+        ],
+        "owner": "Library operations",
+        "availability": "Zone redundant"
+      },
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "models",
+        "name": "AI services",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "group": "rg-library-ai-dev",
+        "network": "Managed service endpoint",
+        "nodes": [
+          "model"
+        ],
+        "owner": "Library operations",
+        "availability": "Provider managed"
+      },
+      {
+        "id": "identity",
+        "name": "Library tenant",
+        "group": "Tenant scope",
+        "environment": "DEV",
+        "region": "Global",
+        "account": "Library",
+        "network": "Federated sign-in",
+        "owner": "Library operations",
+        "nodes": [
+          "login"
+        ],
+        "availability": "Provider managed",
+        "status": "example",
+        "source": "Fictional library design"
+      },
+      {
+        "id": "build",
+        "name": "Release automation",
+        "group": "External",
+        "environment": "DEV",
+        "region": "Managed",
+        "account": "Library CI",
+        "network": "Hosted agent",
+        "owner": "Library operations",
+        "nodes": [
+          "delivery"
+        ],
+        "availability": "Provider managed",
+        "status": "example",
+        "source": "Fictional library design"
+      },
+      {
+        "id": "images",
+        "name": "Container images",
+        "group": "rg-library-dev",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "network": "Image endpoint",
+        "owner": "Library operations",
+        "nodes": [
+          "registry"
+        ],
+        "availability": "Provider managed",
+        "status": "example",
+        "source": "Fictional library design"
+      },
+      {
+        "id": "credentials",
+        "name": "Secrets",
+        "group": "rg-library-dev",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "network": "Managed service endpoint",
+        "owner": "Library operations",
+        "nodes": [
+          "vault"
+        ],
+        "availability": "Provider managed",
+        "status": "example",
+        "source": "Fictional library design"
+      },
+      {
+        "id": "files",
+        "name": "Object storage",
+        "group": "rg-library-data-dev",
+        "environment": "DEV",
+        "region": "West Europe",
+        "account": "Library sandbox",
+        "network": "Blob endpoint · snet-data",
+        "owner": "Library operations",
+        "nodes": [
+          "archive"
+        ],
+        "availability": "Local redundancy",
+        "status": "example",
+        "source": "Fictional library design"
+      }
+    ],
+    "stores": [
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "index",
+        "dataset": "Library / opening-hours",
+        "classification": "Public schedule",
+        "owner": "Catalog team",
+        "retention": "Keep the current and previous terms.",
+        "recovery": "Rebuild from the published schedule. Target recovery in four hours.",
+        "read": [
+          "search"
+        ],
+        "write": [
+          "sync"
+        ]
+      },
+      {
+        "id": "archive",
+        "dataset": "Calendar snapshots · revisions",
+        "classification": "Published records",
+        "owner": "Library operations",
+        "retention": "Expire previous versions after 30 days.",
+        "recovery": "Replay the last archived version after a failed update.",
+        "read": [
+          "restore"
+        ],
+        "write": [
+          "snapshot"
+        ],
+        "status": "example",
+        "source": "Fictional library design"
+      }
+    ],
+    "flows": [
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "hours",
+        "name": "Answer a question",
+        "trigger": "A reader asks when the library closes.",
+        "outcome": "Return a cited time or explain the gap.",
+        "steps": [
+          {
+            "id": "accept",
+            "edge": "ask",
+            "action": "Accept question",
+            "input": "Question and membership",
+            "check": "Is the session active?",
+            "output": "Resolve the day and campus.",
+            "failure": "Request sign-in and stop.",
+            "reverse": false
+          },
+          {
+            "id": "lookup",
+            "edge": "search",
+            "action": "Search the index",
+            "input": "Day, campus and term",
+            "check": "Is the schedule current?",
+            "output": "Select the entry for Friday.",
+            "failure": "Check the published schedule or report that hours are unavailable.",
+            "reverse": false
+          },
+          {
+            "id": "compose",
+            "edge": "answer",
+            "action": "Draft a reply",
+            "input": "Friday entry",
+            "check": "Does the citation match?",
+            "output": "Prepare a reply with a source link.",
+            "failure": "Withhold unsupported details.",
+            "reverse": false
+          },
+          {
+            "id": "reply",
+            "edge": "ask",
+            "action": "Send the answer",
+            "input": "Checked reply",
+            "check": "Is the session still active?",
+            "output": "Show the closing time and source.",
+            "failure": "Require a new session.",
+            "reverse": true
+          }
+        ]
+      },
+      {
+        "id": "refresh",
+        "name": "Refresh the calendar",
+        "trigger": "The hourly job starts.",
+        "outcome": "The next search uses the updated calendar.",
+        "steps": [
+          {
+            "id": "step1",
+            "edge": "secret",
+            "action": "Resolve access",
+            "input": "Job identity",
+            "check": "Is the job allowed to read the reference?",
+            "output": "Get the calendar credential.",
+            "failure": "Stop and notify the service owner."
+          },
+          {
+            "id": "step2",
+            "edge": "readSource",
+            "action": "Load changes",
+            "input": "Last revision",
+            "check": "Is a newer approved schedule available?",
+            "output": "Read the new term dates.",
+            "failure": "Keep the previous term and retry later."
+          },
+          {
+            "id": "step3",
+            "edge": "snapshot",
+            "action": "Archive dates",
+            "input": "Approved calendar",
+            "check": "Can the revision be archived?",
+            "output": "Store a rollback copy.",
+            "failure": "Stop before updating search."
+          },
+          {
+            "id": "step4",
+            "edge": "sync",
+            "action": "Update index",
+            "input": "Archived revision",
+            "check": "Does the saved revision match?",
+            "output": "Publish the new schedule.",
+            "failure": "Rebuild from the previous snapshot."
+          }
+        ],
+        "status": "example",
+        "source": "Fictional library design"
+      }
+    ],
+    "pipelines": [
+      {
+        "status": "example",
+        "source": "Synthetic library design",
+        "id": "promotion",
+        "name": "Library API promotion",
+        "scope": "Synthetic promotion by image digest. The hourly import job has a separate schedule.",
+        "trigger": "Merge to main",
+        "artifact": "library-api by digest",
+        "stages": [
+          {
+            "status": "example",
+            "source": "Synthetic library design",
+            "id": "ci",
+            "name": "Validate and build",
+            "kind": "build",
+            "target": "Build agent",
+            "action": "Run tests and sign the image",
+            "verify": "Check signature and digest.",
+            "rollback": "Discard the failed image.",
+            "result": "example",
+            "gates": [
+              {
+                "status": "example",
+                "source": "Synthetic library design",
+                "id": "entry",
+                "name": "CI",
+                "type": "automatic",
+                "owner": "CI service",
+                "criteria": "Require a reviewed merge.",
+                "decision": "example"
+              }
+            ]
+          },
+          {
+            "status": "example",
+            "source": "Synthetic library design",
+            "id": "dev",
+            "name": "Development",
+            "kind": "deploy",
+            "target": "Library API",
+            "action": "Deploy the candidate",
+            "verify": "Run a sample query.",
+            "rollback": "Restore the previous revision.",
+            "result": "example",
+            "gates": [
+              {
+                "status": "example",
+                "source": "Synthetic library design",
+                "id": "entry",
+                "name": "CI",
+                "type": "automatic",
+                "owner": "CI service",
+                "criteria": "Require passing tests.",
+                "decision": "example"
+              }
+            ],
+            "environment": "DEV",
+            "group": "rg-library-dev",
+            "config": "DEV settings and a dedicated service identity"
+          },
+          {
+            "status": "example",
+            "source": "Synthetic library design",
+            "id": "test",
+            "name": "Acceptance",
+            "kind": "deploy",
+            "target": "Library API",
+            "action": "Promote the same digest",
+            "verify": "Check disabled accounts and missing sources.",
+            "rollback": "Block promotion and restore test data.",
+            "result": "example",
+            "gates": [
+              {
+                "status": "example",
+                "source": "Synthetic library design",
+                "id": "entry",
+                "name": "Sign-off",
+                "type": "manual",
+                "owner": "QA lead",
+                "criteria": "Review test data and release scope.",
+                "decision": "example"
+              }
+            ],
+            "environment": "TEST",
+            "group": "rg-library-test",
+            "config": "TEST settings and a dedicated service identity"
+          },
+          {
+            "status": "example",
+            "source": "Synthetic library design",
+            "id": "prod",
+            "name": "Production",
+            "kind": "deploy",
+            "target": "Library API",
+            "action": "Shift traffic gradually",
+            "verify": "Watch error rates and latency.",
+            "rollback": "Route traffic to the last stable revision.",
+            "result": "example",
+            "gates": [
+              {
+                "status": "example",
+                "source": "Synthetic library design",
+                "id": "entry",
+                "name": "Sign-off",
+                "type": "manual",
+                "owner": "Release manager",
+                "criteria": "Confirm acceptance report and approved change.",
+                "decision": "example"
+              }
+            ],
+            "environment": "PROD",
+            "group": "rg-library-prod",
+            "config": "PROD settings and a dedicated service identity"
+          }
+        ],
+        "icon": "ic-devops"
+      }
+    ]
+  },
+  "graph": {
+    "view": "request",
+    "flowViews": {
+      "hours": "request",
+      "refresh": "refresh"
+    },
+    "resultsSheet": true
+  }
+}

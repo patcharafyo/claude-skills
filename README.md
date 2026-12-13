@@ -6,17 +6,19 @@ it uses.
 
 | Skill | What it does |
 | --- | --- |
-| [architecture-diagram](skills/architecture-diagram/SKILL.md) | **v3.1.0** builds offline HTML and editable draw.io from one model. Includes resource groups and data zones, functional flows, deployment and approval gates, Q&A playback and editable costs. The classic HTML layout is still available. |
+| [architecture-diagram](skills/architecture-diagram/SKILL.md) | **v4.0.0** builds an offline component graph and editable draw.io sheets from one model. Search services, trace actions, compare scenario results and inspect deployment gates. Includes compact engineering views, timed playback, cost estimates and the classic renderer. |
 
-[Download the packaged skill](https://github.com/patcharafyo/claude-skills/releases/tag/architecture-diagram-v3.1.0) or try the [synthetic library example](skills/architecture-diagram/examples/engineering.json) locally with Python 3.10 or newer.
+[Download the packaged skill](https://github.com/patcharafyo/claude-skills/releases/tag/architecture-diagram-v4.0.0) or try the [full synthetic architecture](skills/architecture-diagram/examples/full-system.json) locally with Python 3.10 or newer.
 
 ```bash
 cd skills/architecture-diagram
-python3 scripts/architecture.py build examples/engineering.json --out /tmp/library-demo
-python3 scripts/architecture.py check examples/engineering.json --out /tmp/library-demo
+python3 scripts/architecture.py build examples/full-system.json --out /tmp/library-demo
+python3 scripts/architecture.py check examples/full-system.json --out /tmp/library-demo
 ```
 
-Open `/tmp/library-demo/index.html` in a browser or edit `architecture.drawio` in diagrams.net. See the [engineering guide](skills/architecture-diagram/reference/engineering.md), [model guide](skills/architecture-diagram/reference/model.md), [evidence checks](skills/architecture-diagram/reference/evidence.md) and [delivery checklist](skills/architecture-diagram/reference/delivery.md).
+The full example opens on **The whole system**. Use **Component graph** to trace a question, inspect service connections, or compare run results. Choose **Calendar update** for a failed refresh and its evidence. All names, deployments and results are synthetic.
+
+Open `/tmp/library-demo/index.html` in a browser or edit `architecture.drawio` in diagrams.net. See the [graph and results guide](skills/architecture-diagram/reference/graph.md), [engineering guide](skills/architecture-diagram/reference/engineering.md), [model guide](skills/architecture-diagram/reference/model.md), [evidence checks](skills/architecture-diagram/reference/evidence.md) and [delivery checklist](skills/architecture-diagram/reference/delivery.md).
 
 ## Use a skill in Claude Code (every project)
 

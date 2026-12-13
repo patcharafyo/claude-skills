@@ -393,18 +393,5 @@
   "rules": [
     "Only visible passages can be quoted.",
     "When no current schedule exists, state the limitation."
-  ],
-  "translations": {
-    "How the library answers a question": "ห้องสมุดตอบคำถามอย่างไร",
-    "What time does the library close on Friday?": "วันศุกร์ห้องสมุดปิดกี่โมง",
-    "Architecture": "สถาปัตยกรรม",
-    "Connections": "การเชื่อมต่อ",
-    "Costs": "ค่าใช้จ่าย",
-    "Playback": "เล่นซ้ำ",
-    "Evidence": "หลักฐาน",
-    "Reader": "ผู้อ่าน",
-    "Assistant": "ผู้ช่วย",
-    "Search index": "ดัชนีค้นหา",
-    "Library services": "บริการห้องสมุด"
-  }
+  ]
 }

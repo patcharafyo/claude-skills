@@ -1,12 +1,15 @@
-"""Editable mxGraph pages. Edge IDs and endpoint IDs match the HTML model."""
+"""Native mxGraph sheets for the reviewed model, with editable containment and ports."""
 
 import base64
+import math
 import re
 import textwrap
 import xml.etree.ElementTree as ET
 from functools import lru_cache
+from itertools import pairwise
 
 import svgkit
+from graph import result_rows
 
 W, H = 300, 154
 INK = "#1C2024"
@@ -92,34 +95,57 @@ def sheet(root, key, name, model, width, height, accent):
     r = ET.SubElement(graph, "root")
     ET.SubElement(r, "mxCell", id="0")
     ET.SubElement(r, "mxCell", id="1", parent="0")
-    label(r, "_title", 22, 16, width - 44, 40, name, 24, INK, True)
+    # Technical drawing sheet: document block, scene number, scope and revision.
+    vertex(
+        r, "_header", 22, 16, width - 44, 62, "", "fillColor=#152E49;strokeColor=none;"
+    )
+    label(r, "_title", 32, 17, width - 230, 34, name, 21, "#FFFFFF", True)
+    label(
+        r,
+        "_sheet",
+        width - 166,
+        25,
+        133,
+        40,
+        f"SHEET   {len(root):02d}",
+        15,
+        "#FFFFFF",
+        True,
+    )
+    vertex(r, "_bar", 22, 16, 6, 62, "", f"fillColor={accent};strokeColor=none;")
     label(
         r,
         "_stamp",
-        22,
-        56,
-        width - 44,
+        32,
+        48,
+        width - 225,
         26,
         "   /   ".join([model["title"], model["version"], model["date"]]),
         13,
-        accent,
-        True,
+        "#DAE7F6",
+        False,
     )
     return r
 
 
 def register(root, model, accent, key, title, columns, rows, drawing=None):
     width = sum(w for _, w in columns) + 64
-    heights = [
-        max(
-            52,
-            18
-            * max(
-                len(textwrap.wrap(value, max(6, int((w - 36) / 8))))
-                for value, (_, w) in zip(row, columns)
-            )
-            + 22,
+    # html=0 keeps labels editable. Plain mxGraph does not soft-wrap SVG
+    # text consistently, so break lines explicitly and size each row to fit.
+    def wrapped(value, w):
+        limit = max(6, int((w - 34) / 8.6))
+        return "\n".join(
+            item
+            for line in value.split("\n")
+            for item in (textwrap.wrap(line, limit, break_on_hyphens=False) or [""])
         )
+
+    rows = [
+        [wrapped(value, w) for value, (_, w) in zip(row, columns)]
+        for row in rows
+    ]
+    heights = [
+        max(52, 19 * max(value.count("\n") + 1 for value in row) + 22)
         for row in rows
     ]
     offset = 0
@@ -156,20 +182,6 @@ def register(root, model, accent, key, title, columns, rows, drawing=None):
             )
             x += w
         y += h
-
-
-def centered(r, key, parent, text, y, size, bold=False, color=MUTED):
-    vertex(
-        r,
-        key,
-        22,
-        y,
-        W - 44,
-        21,
-        text,
-        f"fillColor=none;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize={size};fontStyle={int(bold)};fontColor={color};",
-        parent,
-    )
 
 
 def attached(r, key, parent, anchor, x, y, w, h, text, style):
@@ -215,15 +227,108 @@ def legend(r, geo, colors):
         label(r, "_explain" + kind, x + 39, 119, 150, 28, caption, 13, INK)
 
 
+def drafting_layout(geo):
+    """Give icons, labels and ports space on the wider engineering sheet."""
+
+    def point(pt):
+        return [pt[0] * 1.5, pt[1] * 1.25]
+
+    def scale(b):
+        r = b["rect"]
+        return dict(b, rect=point(r[:2]) + point(r[2:]))
+
+    paths = {k: [point(p) for p in ps] for k, ps in geo["paths"].items()}
+    marks = {}
+    for k, ps in paths.items():
+        pin = point(geo["badges"][k])
+        length = sum(math.dist(a, b) for a, b in pairwise(ps))
+        run = 0
+        for a, b in pairwise(ps):
+            if all(min(u, v) <= x <= max(u, v) for u, v, x in zip(a, b, pin)):
+                m = geo["marks"][k]
+                marks[k] = dict(
+                    m,
+                    anchor=2 * (run + math.dist(a, pin)) / length - 1,
+                    dx=m["dx"] * 1.25,
+                    dy=m["dy"] * 1.15,
+                    span=m.get("span", 108) * 1.15,
+                )
+                break
+            run += math.dist(a, b)
+    return dict(
+        geo,
+        width=geo["width"] * 1.5,
+        height=geo["height"] * 1.25,
+        paths=paths,
+        marks=marks,
+        frames=[scale(f) for f in geo["frames"]],
+        cards={k: scale(c) for k, c in geo["cards"].items()},
+    )
+
+
+# Older mxCodec versions index cells with an Array. Built-in names resolve to
+# prototype functions during decoding unless the stored cell ID is escaped.
+ARRAY_KEYS = {
+    "at",
+    "concat",
+    "copyWithin",
+    "entries",
+    "every",
+    "fill",
+    "filter",
+    "find",
+    "findIndex",
+    "findLast",
+    "findLastIndex",
+    "flat",
+    "flatMap",
+    "forEach",
+    "includes",
+    "indexOf",
+    "join",
+    "keys",
+    "lastIndexOf",
+    "length",
+    "map",
+    "pop",
+    "push",
+    "reduce",
+    "reduceRight",
+    "reverse",
+    "shift",
+    "slice",
+    "some",
+    "sort",
+    "splice",
+    "toLocaleString",
+    "toReversed",
+    "toSorted",
+    "toSpliced",
+    "toString",
+    "unshift",
+    "values",
+    "with",
+    "constructor",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "valueOf",
+}
+
+
+def cell_id(key):
+    return "@" + key if key in ARRAY_KEYS else key
+
+
 def drawio(model, layouts, pages=()):
     root = ET.Element("mxfile", host="app.diagrams.net")
     edges = {e["id"]: e for e in model["edges"]}
     nodes = {n["id"]: n for n in model["nodes"]}
     nums = {k: i + 1 for i, k in enumerate(edges)}
-    accent, tint = svgkit.ACCENTS[model.get("accent", "blue")][:2]
+    accent = svgkit.ACCENTS[model.get("accent", "blue")][0]
     colors = {"ink": INK, "hot": accent, "dash": MUTED}
-    for view, geo in zip(model["views"], layouts):
-        overview = view.get("level") == "overview"
+    for view, original in zip(model["views"], layouts):
+        geo = drafting_layout(original)
         width = max(geo["width"] + 64, 840, 217 + 192 * len(geo["legends"]))
         left = (width - geo["width"]) // 2
         top = 159 if geo["legends"] else 134
@@ -241,110 +346,133 @@ def drawio(model, layouts, pages=()):
             "See the service inventory for configuration and evidence. Match the numbered circles to the connection register.",
             13,
         )
-        for k, (x, y) in geo["nodes"].items():
+        frames = {}
+
+        def relative(item, frames=frames, left=left, top=top):
+            x, y, w, h = item["rect"]
+            if item.get("parent") is None:
+                return x + left, y + top, w, h, "1"
+            key, px, py = frames[item["parent"]]
+            return x - px, y - py, w, h, key
+
+        for j, f in enumerate(geo["frames"]):
+            x, y, w, h, parent = relative(f)
+            key = "_zone" + str(j)
+            frames[f["id"]] = (key, *f["rect"][:2])
+            border = (
+                accent if f.get("parent") or f.get("icon") == "ic-rg" else "#8396A9"
+            )
+            vertex(
+                r,
+                key,
+                x,
+                y,
+                w,
+                h,
+                "",
+                f"rounded=0;dashed=1;dashPattern=7 4;fillColor=#F6F9FC;strokeColor={border};container=1;collapsible=0;recursiveResize=0;",
+                parent,
+            )
+            offset = 4
+            if f.get("icon"):
+                vertex(
+                    r,
+                    key + ".icon",
+                    11,
+                    7,
+                    22,
+                    22,
+                    "",
+                    f"shape=image;imageAspect=1;image={icon_uri(f['icon'])};",
+                    key,
+                )
+                offset = 30
+            label(
+                r,
+                key + ".title",
+                offset,
+                3,
+                w - offset - 10,
+                30,
+                f["title"],
+                15,
+                INK,
+                True,
+                key,
+            )
+            if f.get("meta"):
+                vertex(
+                    r,
+                    key + ".meta",
+                    4,
+                    3,
+                    w - 20,
+                    30,
+                    f["meta"],
+                    f"text;strokeColor=none;fillColor=none;align=right;fontSize=13;fontColor={MUTED};",
+                    key,
+                )
+        for k, c in geo["cards"].items():
             n = nodes[k]
+            x, y, w, h, parent = relative(c)
             hot = k in view.get("highlight", [])
-            stroke = accent if hot else LINE
-            fill = tint if hot else "#FFFFFF"
+            stroke = accent if hot else "#B3C5D6"
             vertex(
                 r,
                 k,
-                x - W // 2 + left,
-                y - H // 2 + top,
-                W,
-                H,
+                x,
+                y,
+                w,
+                h,
                 "",
-                f"rounded=1;arcSize=17;fillColor={SOFT};strokeColor={LINE};container=1;collapsible=0;recursiveResize=0;",
-            )
-            label(r, k + ".zone", 5, 4, 250, 27, n["zone"], 13, INK, True, k)
-            vertex(
-                r,
-                k + ".box",
-                14,
-                36,
-                W - 28,
-                H - 50,
-                "",
-                f"rounded=1;arcSize=16;fillColor={fill};strokeColor={stroke};strokeWidth={1.7 if hot else 1};",
-                k,
+                f"rounded=0;fillColor=#FFFFFF;strokeColor={stroke};strokeWidth={2 if hot else 1};container=1;collapsible=0;recursiveResize=0;",
+                parent,
             )
             vertex(
                 r,
-                k + ".tile",
-                W - 61,
-                17,
-                34,
-                34,
+                k + ".rail",
+                0,
+                0,
+                4,
+                h,
                 "",
-                f"rounded=1;arcSize=22;fillColor=#FFFFFF;strokeColor={stroke};",
-                k,
-            )
-            vertex(
-                r,
-                k + ".rule",
-                28,
-                132,
-                W - 56,
-                2,
-                "",
-                f"fillColor={accent if hot else LINE};strokeColor=none;",
+                f"fillColor={accent if hot else '#92A9BD'};strokeColor=none;",
                 k,
             )
             uri = icon_uri(n.get("icon", "g-server"))
+            size = min(44, h - 14)
             vertex(
                 r,
                 k + ".icon",
-                W - 57,
-                21,
-                26,
-                26,
+                13,
+                (h - size) / 2,
+                size,
+                size,
                 "",
                 f"shape=image;aspect=fixed;imageAspect=1;image={uri};",
                 k,
             )
-            centered(
-                r, k + ".name", k, n["name"], 55 if overview else 47, 16, True, INK
-            )
-            if overview:
-                centered(
-                    r, k + ".role", k, n.get("role", n.get("tech", n["status"])), 82, 13
-                )
-                centered(
+            base = (h - 20 * (1 + len(c["lines"]))) / 2
+            for j, value in enumerate([c["title"], *c["lines"]]):
+                label(
                     r,
-                    k + ".type",
+                    k + ".text" + str(j),
+                    54,
+                    base + 20 * j,
+                    w - 58,
+                    22,
+                    value,
+                    13 if j else 15,
+                    MUTED if j else INK,
+                    not j,
                     k,
-                    n.get("tech") if n.get("role") and n.get("tech") else n["status"],
-                    103,
-                    13,
                 )
-            else:
-                centered(
-                    r,
-                    k + ".resource",
-                    k,
-                    n.get("resource") or n.get("tech", n["status"]),
-                    69,
-                    13,
-                )
-                centered(
-                    r,
-                    k + ".size",
-                    k,
-                    n.get("size")
-                    or (n.get("tech") if n.get("resource") else None)
-                    or n["zone"],
-                    90,
-                    13,
-                    True,
-                    INK,
-                )
-                centered(r, k + ".scale", k, n.get("scale") or n["status"], 111, 13)
         for k, pts in geo["paths"].items():
             e = edges[k]
 
             def port(name, point, key, geo=geo):
-                x, y = geo["nodes"][key]
-                return f"{name}X={(point[0] - x) / W + 0.5:g};{name}Y={(point[1] - y) / H + 0.5:g};"
+                x, y, w, h = geo["cards"][key]["rect"]
+                return f"{name}X={(point[0] - x) / w:.8g};{name}Y={(point[1] - y) / h:.8g};{name}Perimeter=0;"
 
             style = port("exit", pts[0], e["from"]) + port("entry", pts[-1], e["to"])
             mark = geo["marks"][k]
@@ -375,7 +503,7 @@ def drawio(model, layouts, pages=()):
                     mark["anchor"],
                     mark["dx"],
                     mark["dy"],
-                    108,
+                    mark.get("span", 108),
                     20,
                     mark["label"],
                     f"strokeColor=none;fillColor=none;fontColor={INK};",
@@ -453,6 +581,19 @@ def drawio(model, layouts, pages=()):
             ],
             routes,
         )
+    results = result_rows(model)
+    if results:
+        register(
+            root, model, accent, "_results", "Scenario results",
+            [("Scenario and run", 220), ("Question", 265), ("Connections and time", 245),
+             ("Answer and result", 375), ("Basis and sources", 355)],
+            results,
+        )
+    for cell in root.iter("mxCell"):
+        for field in ("id", "parent", "source", "target"):
+            key = cell.get(field)
+            if key in ARRAY_KEYS:
+                cell.set(field, cell_id(key))
     return ET.tostring(root, encoding="unicode")
 
 
@@ -473,17 +614,17 @@ def engineering_diagram(r, p, accent, tint, left, top):
             w,
             h,
             "",
-            f"rounded=1;absoluteArcSize=1;arcSize=20;fillColor={fill};strokeColor={color};container=1;collapsible=0;recursiveResize=0;",
+            f"rounded=0;dashed={int(b['style'] == 'shade')};fillColor={fill};strokeColor={color};container=1;collapsible=0;recursiveResize=0;",
             b["parent"] or "1",
         )
         if b["style"] != "shade":
             vertex(
                 r,
                 k + ".rule",
-                16,
-                h - 6,
-                w - 32,
-                2,
+                0,
+                0,
+                4,
+                h,
                 "",
                 f"strokeColor=none;fillColor={accent};",
                 k,
@@ -492,10 +633,10 @@ def engineering_diagram(r, p, accent, tint, left, top):
             vertex(
                 r,
                 k + ".icon",
-                w - 46,
-                10,
-                30,
-                30,
+                12,
+                11,
+                28,
+                28,
                 "",
                 f"shape=image;imageAspect=1;image={icon_uri(b['icon'])};",
                 k,
@@ -506,9 +647,9 @@ def engineering_diagram(r, p, accent, tint, left, top):
             label(
                 r,
                 k + ".line" + str(j),
-                5,
+                36 if b["icon"] else 5,
                 line["y"] - 1,
-                w - 12,
+                w - (44 if b["icon"] else 12),
                 line["size"] + 6,
                 line["text"],
                 line["size"],

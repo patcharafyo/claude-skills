@@ -1,33 +1,47 @@
 ---
 name: architecture-diagram
-description: Create or update architecture diagrams, service and data flows, editable draw.io files, and offline interactive HTML architecture guides. Use for complete engineering handoffs, resource groups and database zones, functional flows, deployment environments and approval gates, animated scenario or Q&A trace playback, version comparisons, and architecture cost estimates.
+description: Build English system architecture diagrams, interactive component graphs and editable draw.io handoffs. Use for service dependencies, resource and data placement, request or Q&A traces, scenario results, release gates, and cost estimates in offline HTML.
 metadata:
-  version: "3.1.0"
+  version: "4.0.0"
 ---
 
 # Architecture Diagram
 
-Start with what a reader needs to understand. An existing drawing, user format, language or design brief takes priority over the defaults here. Paths below are relative to this skill directory. Run Python 3.10+ helpers by absolute path when working elsewhere.
+Start with what a reader needs to understand. Use the supplied examples as design references. Prepare English-only diagrams, controls, legends, scenario text and exports. Translate source prose before building and preserve resource identifiers. Do not add a language switch or package translated copies. Paths below are relative to this skill directory. Run Python 3.10+ helpers by absolute path when working elsewhere.
 
 ## Choose a deliverable
 
-- **Interactive or editable** — use [the model guide](reference/model.md), [worked JSON](examples/library.json) and `scripts/architecture.py`. Build diagrams, the connection table, scenario playback, evidence and editable costs from one reviewed JSON file. Provide the requested outputs. Preserve the model for updates.
+- **Interactive or editable** — use [the model guide](reference/model.md), [full example](examples/full-system.json) and `scripts/architecture.py`. Build diagrams, the connection table, scenario playback, evidence and editable costs from one reviewed JSON file. Provide the requested outputs. Preserve the model for updates.
 - **Classic single-page document** — use [classic layout](reference/classic.md), [geometry](reference/primitives.md), `template.html` and `scripts/svgkit.py` for a carefully composed overview, legend, numbered table and detailed zoom-ins. Use `page(..., artifact=False)` for an ordinary file. Keep existing classic pages compatible. Pick this for bespoke geometry or a script-free static diagram.
 - **Repository or deployment review** — [evidence guide](reference/evidence.md) covers offline discovery, snapshot comparison, drift and change reporting. Treat discovery as leads. Read the files behind each architectural claim.
 - **Delivery** — [checks and publishing](reference/delivery.md) covers validation, local HTML, embedded readers, private Sites and draw.io. Build locally unless publication is requested. A generic example belongs in a public skill. Keep real traces, pricing ledgers, infrastructure names and private deployment records inside their intended audience.
 
-## Keep the classic look
+## Connect components to results
 
-Start with the whole system, a one-sentence request path, a caption and the numbered connection table. Use black and white with muted neutral grays, a restrained professional blue accent, two-tone service boxes and blue underlines. Default to blue on new work and on refreshed documents unless a requested brand or palette takes precedence. Set `accent` to `blue` when upgrading older orange models. Keep official service icons in their original colors. Keep neutral rounded deployment zones, centered component boxes, top-right icon tiles, dark circular numbers, orthogonal arrows and an in-diagram legend. Use solid lines for runtime, dashed lines for deployment or startup and one accent for the main path. Include only the relevant legend keys. Preserve the dot grid in the interactive view. During replay each moving dot shows how far a call has progressed in its recorded or simulated interval.
+Use the [component graph](reference/graph.md) for interactive exploration. For a full architecture handoff, open on the complete Architecture view and offer the graph beside it. For a focused trace, set `startSection` to `graph`. Keep the complete architecture available. Let readers select a service, follow callers and dependencies, trace a request and review its outcome. Keep related services in stable positions across flows. Match each step to a reviewed connection. Distinguish designed behavior, supplied run results and measured telemetry. Show the timing basis. Include an editable results sheet only when its contents are appropriate for the drawing audience.
+
+## Compose the whole system first
+
+Use [nested plans](reference/nested.md) for the first view and multi-service detail diagrams. Put the complete system on the first canvas. Include every in-scope service or a named subsystem expanded on a linked detail sheet. Show clients, identity, external dependencies, runtime, jobs, databases, registries, shared services and the release entry point where applicable. Keep the original numbers across all views. Draw secondary connections on focused sheets and list them in the register.
+
+- **HTML** — Name the first diagram “The whole system”. Place smaller boxes inside shared, lightly shaded zones. Nest resource groups, hosting environments and services. Set the boundary name on the left, its scope on the right, and small original icons at the upper right of centered service boxes. Use white, black, gray and restrained professional blue for the active path. Preserve the faint dot grid, thin orthogonal lines, circular numbers, inline legend, inspection and scenario replay. Use the grid shortcut for simple detail views.
+- **draw.io** — Use the [engineering sheet template](reference/nested.md#engineering-sheets) generated by the exporter. Match scenes, service identities, boundaries, directions and numbers across formats. Give the drawing its own technical notation, title block, larger product symbols, left-aligned resource facts and editable groups. Show feature states with dated evidence. Exclude reader UI from the drawing.
+- **Connections** — Use solid arrows for runtime and dashed arrows for deployment or startup. Explain custom meanings in the caption. Add a numbered connection table. Keep the legend limited to symbols in use. During replay the moving dot tracks the recorded or simulated interval.
 
 ## Build the full architecture
 
-When asked for full architecture or a multi-team review, use [the engineering guide](reference/engineering.md) and [complete example](examples/engineering.json). Keep the concise overview first. Add separate diagrams for the following questions, with matching HTML and editable draw.io pages.
+For a system architecture or multi-team review, include pipeline, environment and release coverage by default. Use [the engineering guide](reference/engineering.md) and [complete example](examples/full-system.json). Add separate diagrams for the following questions, with matching HTML and editable draw.io pages.
 
-- **Infrastructure** — Which environment, account, resource group, region, availability zone, network and subnet contain each component? Show shared and external boundaries and the links across them.
+- **Infrastructure** — Which environment, account, resource group, region, availability zone, network and subnet contain each component? Show shared and external boundaries, links across them, managed identities and enabled, disabled or unknown settings.
 - **Data** — Which service owns each database, schema and storage location? Show writers, readers, identities, retention, backup and recovery.
 - **Development** — What does each function do in sequence? Include the triggering actor, inputs, decision points, data changes, outputs and failure or retry paths.
 - **DevOps** — Which branch and artifact reach each environment? Show build, tests, gates, approver roles, decisions, configuration, validation and rollback. Separate service test jobs from test deployments. Distinguish what ran, what is configured and what remains proposed or unknown.
+
+## Keep the overview on one screen
+
+In the four engineering sections, lead with compact, selectable diagrams. Keep the main relationships visible as the reader inspects details. Group infrastructure by placement, align writers and readers around stores, arrange actions in horizontal sequences and separate release paths by pipeline. Keep the names, directions, outcomes and evidence status legible. Move implementation notes, failure handling and source records to the selection panel. Preserve the complete technical sheets, tables and print views under **Full detail**. Keep draw.io independent of HTML controls.
+
+Check the main diagrams at 1366 × 768 and 1280 × 720 at normal zoom with `scripts/qa.py FOLDER --fit-overviews`. If a diagram is too tall, shorten action labels or group related details. Retain all flows, gates, status distinctions and source references. Report overflow on larger models. On phones, allow vertical scrolling and give a direct way back to the selection.
 
 ## Prepare a developer handoff
 
@@ -37,7 +51,7 @@ For a developer audience, default to one editable multi-page draw.io document an
 
 1. Identify the environment, audience and date. For code, record the revision and inspect that tree, e.g. `git show REV:path`. Note relevant uncommitted differences. A design, a checked-in setting, an observed deployment and a successful end-to-end run are different evidence. Give claims a source and mark proposals or unknowns.
 2. Trace a request in order. For every connection capture caller, destination, protocol, identity, payload and constraints. Describe credential ownership without values. Separate direct calls from a shared library, scheduled work from user actions, and failures from happy paths. Preserve stable IDs when updating.
-3. Choose views that answer distinct questions. An executive overview can show a small critical path. Deployment, data flow, access, and recovery views can reuse its IDs. Split crowded diagrams. Keep explanations in the reader's language and technical identifiers intact. Use the supplied service icons or neutral glyphs. Respect light and dark modes.
+3. Choose views that answer distinct questions. An executive overview can show a small critical path. Deployment, data flow, access, and recovery views can reuse its IDs. Split crowded diagrams. Write English explanations and keep technical identifiers intact. Use the supplied service icons or neutral glyphs. Respect light and dark modes.
 4. For a playback request, use real timestamps when provided. Include what each call asked and returned, evidence and outcome. Compare alternatives on the same clock. Label simulations clearly. Never describe simulated sequences as measured runs. Keep the distinction between benchmark dates and current deployments.
 5. For estimates, label quantities, units, price dates, rate sources and exclusions. Split one-time work from monthly usage, platform from model calls, OCR, embeddings, ranking and training. Leave missing rates unpriced. Distinguish incremental cost from the complete bill.
 6. Check the requested outputs and identify limitations. Deliver usable paths or links. Report the source snapshot, assumptions, material omissions and what was actually tested.

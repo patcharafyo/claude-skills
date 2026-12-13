@@ -1,0 +1,24 @@
+# Whole-system layout
+
+Open the first view in [the working example](../examples/engineering.json). Start with the service and edge inventory. Compose the whole system with a `plan`, then use additional plans for access, network and release targets. The same model feeds the reader and the engineering sheets.
+
+## Plan fields
+
+- Each view has `id, name, edges, plan` and optionally `level, highlight, note`. Use `level: overview` on the first view. Choose either a plan or a grid for each view. Compile with the [model commands](model.md).
+- `plan.size` is the drawing size as `[width,height]`, excluding the legend. All coordinates including child positions are absolute. Start around 1400–1540 units wide. Allow 60–120 units between cards on a busy path.
+- `plan.frames` is an ordered list. Give each frame `id, title, rect` plus optional `meta`, `parent` and `icon` for the drawing. Use `rect: [left,top,width,height]`. Define parents first. Reserve 30 above a child boundary and at least 42 above a card for the heading and icon. Keep siblings disjoint. Repeat a resource group on another sheet when useful.
+- `plan.cards` maps node IDs to `{parent, rect, title, lines}`. The last two override the default node name and resource/role for this scene. Keep identifiers consistent with the reviewed node. Give 37 units plus 18 per fact line in height. Use two to four short facts such as exact resource, service tier, CPU, memory, replica bounds or an observed setting. A free-standing actor can omit its parent. Put cards for multiple services inside the same frame.
+- `plan.routes` maps each view edge ID to `{points, label, accent}`. Supply two or more `[x,y]` points in caller-to-target order, on a card boundary at each end. For example, `{"points":[[284,330],[420,330]],"label":"Question","accent":true}`. Keep the optional label short. The builder finds a clear number location and can omit a crowded caption. Deployment dashes take priority over the optional blue highlight.
+- Keep wires orthogonal and clear of cards, corner icons, headings and other badges. Avoid overlapping runs. Test the rendered page and adjust ports, corridors and captions. Check badge positions in both formats. Preserve all connections in the complete register. A grid view can use the same IDs to show additional dependencies.
+
+## Compose for the audience
+
+Start with identity and entry points, with external platforms and CI/CD in their own boundaries. Follow with the resource group and hosting environment, then the data and shared service zones. Put the account alias, environment, region and availability facts where a reader can find them. Distinguish resource ownership from network placement. Keep a database outside the runtime subnet unless placement evidence establishes membership. Use separate boundaries for third-party services, different resource groups and unknown placements. Include a release entry in the first scene and show the complete image-to-target mapping on a focused sheet. Map the pipeline from branch and artifact through checks, deployed environments, approved or unresolved gates and recovery using [engineering records](engineering.md).
+
+## Engineering sheets
+
+Follow [Azure Well-Architected diagram guidance](https://learn.microsoft.com/en-us/azure/well-architected/architect-role/design-diagrams) on named boundaries, labeled symbols, directional connectors and audience-specific detail. The bundled draw.io template is a custom engineering layout. Preserve scene identity across formats while using a separate drawing style.
+
+- Use a numbered title block with revision and date. Use square resource elements, dashed groups, large provider symbols on the left, technical names, brief capability or sizing lines, a line key and the matching inventory. The exporter expands the drawing and recalculates relative coordinates, ports and badge positions. Group membership remains editable. Edges connect services directly. For older mxGraph readers, reserved JavaScript cell names receive an `@` prefix in XML only.
+- Select the correct product in `node.icon`. Optional boundary icons include `ic-subscription`, `ic-rg`, `ic-vnet`, `ic-acaenv` and `ic-devops`. Use [Microsoft Azure architecture icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) in their original colors and proportions. List available assets with `python3 scripts/svgkit.py icons`. Use labeled neutral glyphs for unsupported services. Include feature states in `nodes[].settings`. An icon alone cannot establish a service is active or a control is enabled.
+- Verify the overview, release paths and settings against the same model. Check that no interface controls, pasted screenshots or flattened page images enter the editable file. Confirm each technical sheet opens and its connectors remain attached when moved.
