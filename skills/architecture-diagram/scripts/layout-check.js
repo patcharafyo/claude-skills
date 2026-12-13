@@ -39,8 +39,14 @@
   };
   const name = (t) => JSON.stringify(t.textContent.trim().slice(0, 40));
 
-  document.querySelectorAll('figure svg[role="img"]').forEach((svg, i) => {
+  const diagrams = document.querySelectorAll('figure svg[role="img"]');
+  if (!diagrams.length) out.push("No diagrams found. Check the frame and selector.");
+  diagrams.forEach((svg, i) => {
     const tag = `diagram ${i + 1}`;
+    if (!svg.getBoundingClientRect().width) {
+      out.push(tag + " hidden. Reveal it and check again.");
+      return;
+    }
     const vb = svg.viewBox.baseVal;
     const texts = [...svg.querySelectorAll('text')].map((el) => ({ el, b: el.getBBox(), n: el.classList.contains('n') }));
     const rects = [...svg.querySelectorAll('rect')].filter((r) => /\b(box|hot|chip|zone|tile|tile-hot|group)\b/.test(r.getAttribute('class') || ''))
@@ -48,6 +54,11 @@
     const edges = [...svg.querySelectorAll('line, path')].filter((e) => /\bedge/.test(e.getAttribute('class') || ''))
       .flatMap((el) => segs(el).map((s) => ({ el, s })));
 
+    const tooSmall = texts.filter(({el}) => {
+      const m = el.getScreenCTM();
+      return m && parseFloat(getComputedStyle(el).fontSize) * Math.hypot(m.c, m.d) < 10.99;
+    });
+    if (tooSmall.length) out.push(tag + " small text: " + tooSmall.length + " labels below 11 CSS pixels");
     // text-text
     for (let a = 0; a < texts.length; a++) for (let b = a + 1; b < texts.length; b++) {
       const A = texts[a], B = texts[b];
@@ -89,8 +100,10 @@
     // badges against the first table (overview only)
     if (i === 0) {
       const nums = [...new Set([...svg.querySelectorAll('text.n')].map((t) => t.textContent.trim()))];
-      const rows = [...document.querySelectorAll('table tbody tr')].map((tr) => tr.cells[0]?.textContent.trim());
+      const rows = [...(document.querySelector('table')?.querySelectorAll('tbody tr') || [])].map((tr) => tr.cells[0]?.textContent.trim());
       const legendOne = [...svg.querySelectorAll('text.n')].filter((t) => t.textContent.trim() === '1').length;
+      if (!rows.length) out.push(tag + " missing connection rows");
+      if (new Set(rows).size !== rows.length) out.push(tag + " duplicate connection row");
       const missing = rows.filter((r) => !nums.includes(r));
       const extra = nums.filter((n) => !rows.includes(n));
       if (missing.length) out.push(`${tag} badges: table rows with no badge: ${missing.join(', ')}`);
