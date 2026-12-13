@@ -1,53 +1,4 @@
 @media screen {
-  #arch3.engineering-mode {
-    padding: 14px clamp(16px, 2.5vw, 40px);
-    --dim: color-mix(in srgb, var(--line) 58%, var(--box));
-    --divider: 1px solid var(--dim);
-  }
-  #arch3.engineering-mode header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  #arch3.engineering-mode header > .row:nth-child(2) {
-    display: contents;
-  }
-  #arch3.engineering-mode header > .row:first-child {
-    order: 1;
-    margin-right: auto;
-  }
-  #arch3.engineering-mode #stamp {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0.025em;
-  }
-  #arch3.engineering-mode #title {
-    font-size: 22px;
-  }
-  #arch3.engineering-mode #settings {
-    order: 2;
-    flex-shrink: 0;
-  }
-  #arch3.engineering-mode #settings button {
-    min-height: 28px;
-    padding: 4px 10px;
-  }
-  #arch3.engineering-mode #summary {
-    display: none;
-  }
-  #arch3.engineering-mode nav {
-    margin: 6px 0 14px;
-    gap: 3px;
-    border-color: var(--dim);
-  }
-  #arch3.engineering-mode nav button {
-    font-size: 14px;
-    padding: 7px 11px;
-    min-height: 36px;
-  }
-  #arch3.engineering-mode nav button[aria-pressed="true"] {
-    border-color: var(--accent);
-  }
   #arch3.engineering-mode footer {
     border-color: var(--dim);
     font-size: 12.5px;
@@ -585,10 +536,6 @@
   }
 }
 @media screen and (max-width: 1190px) {
-  #arch3.engineering-mode nav button {
-    font-size: 13px;
-    padding: 6px 8px;
-  }
   #arch3 .overview-layout {
     gap: 12px;
   }
@@ -628,20 +575,6 @@
   }
 }
 @media screen and (max-width: 820px) {
-  #arch3.engineering-mode header {
-    justify-content: space-between;
-    gap: 6px;
-  }
-  #arch3.engineering-mode header > .row:first-child {
-    display: none;
-  }
-  #arch3.engineering-mode #title {
-    font-size: 19px;
-  }
-  #arch3.engineering-mode #settings button {
-    font-size: 12px;
-    padding: 5px 8px;
-  }
   #arch3 .overview-title {
     flex-wrap: wrap;
     gap: 3px 8px;
@@ -686,16 +619,6 @@
   }
 }
 @media screen and (max-width: 620px) {
-  #arch3.engineering-mode {
-    padding: 10px 11px;
-  }
-  #arch3.engineering-mode nav {
-    margin: 6px 0 12px;
-  }
-  #arch3.engineering-mode nav button {
-    font-size: 12.5px;
-    padding: 6px 7px;
-  }
   #arch3 .overview-title h2 {
     max-width: 64%;
   }
@@ -797,12 +720,6 @@
 }
 /* Keep the overview and its controls visible on short laptop screens. */
 @media screen and (min-width: 1100px) and (max-height: 749px) {
-  #arch3.engineering-mode {
-    padding-block: 8px;
-  }
-  #arch3.engineering-mode nav {
-    margin: 4px 0 9px;
-  }
   #arch3 .overview-title {
     margin-bottom: 9px;
   }

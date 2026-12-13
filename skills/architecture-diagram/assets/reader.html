@@ -103,21 +103,6 @@
     outline: 3px solid var(--accent);
     outline-offset: 3px;
   }
-  #arch3 nav {
-    border-bottom: var(--hair);
-    margin: 18px 0 24px;
-    gap: 4px;
-  }
-  #arch3 nav button {
-    border: none;
-    border-radius: 0;
-    border-bottom: 3px solid transparent;
-    background: transparent;
-    padding: 11px 16px;
-  }
-  #arch3 nav button[aria-pressed="true"] {
-    background: transparent;
-  }
   #arch3 section {
     margin: 0 0 24px;
   }
@@ -510,9 +495,6 @@
     #arch3 .wide:not(.map) {
       display: none !important;
     }
-    #arch3 nav button {
-      padding: 9px 8px;
-    }
     #arch3 table,
     #arch3 tbody,
     #arch3 tr,
@@ -761,26 +743,44 @@
   }
   /* overview CSS */
   /* graph CSS */
+  /* navigation CSS */
 </style>
 <div id="arch3">
   <!-- symbols -->
-  <header>
-    <div class="row spread"><div class="meta" id="stamp"></div></div>
-    <div class="row spread">
-      <h1 id="title"></h1>
+  <aside id="rail" aria-label="Guide navigation">
+    <div id="rail-top"></div>
+    <div id="rail-find"></div>
+    <nav id="rail-nav" aria-label="Sections"></nav>
+    <div id="exports"></div>
+  </aside>
+  <div id="nav-shade" data-act="nav-close" aria-hidden="true"></div>
+  <div id="reader-body">
+    <header id="appbar">
+      <div id="nav-actions"></div>
+      <div class="nav-document"><h1 id="title"></h1><span id="section-name"></span></div>
+      <div class="meta" id="stamp"></div>
+      <div id="mobile-find"></div>
       <div class="row" id="settings"></div>
-    </div>
+    </header>
     <p class="lead" id="summary"></p>
-  </header>
-  <div class="screen">
-    <nav aria-label="Sections" class="row"></nav>
-    <div id="panel"></div>
+    <div class="screen"><main id="panel" tabindex="-1"></main></div>
+    <div class="print"></div>
+    <footer class="row spread muted"><span id="foot"></span></footer>
   </div>
-  <div class="print"></div>
-  <footer class="row spread muted">
-    <span id="foot"></span>
-    <div id="exports" class="row"></div>
-  </footer>
+  <dialog id="quick-find" aria-label="Search architecture">
+    <div class="quick-card">
+      <div class="quick-head">
+        <span id="nav-search-icon"></span>
+        <input id="nav-query" type="search" role="combobox" aria-label="Search architecture"
+          aria-controls="nav-matches" aria-expanded="true" aria-autocomplete="list"
+          placeholder="Search diagrams, services, scenarios…" autocomplete="off" />
+        <button type="button" id="nav-cancel" data-act="nav-cancel" aria-label="Close search"></button>
+      </div>
+      <div id="nav-matches" role="listbox" aria-label="Search results"></div>
+      <p id="nav-empty" hidden>No matches. Try a service name, resource ID or connection number.</p>
+      <div class="quick-foot"><span id="nav-total" role="status"></span><span>↑ ↓ Navigate · Enter Open · Esc Close</span></div>
+    </div>
+  </dialog>
 </div>
 <script>
   (() => {
@@ -856,7 +856,7 @@
       const width = explorer ? g.width : Math.max(g.width, g.legends.length ? 170 + 190 * g.legends.length : 0);
       const dy = !explorer && g.legends.length ? 48 : 0;
       let s =
-        '<svg role="group" aria-label="' +
+        '<svg role="group" class="' + (width > 1380 ? "large-plan" : "") + '" aria-label="' +
         T(m.views[i].name) +
         '" viewBox="0 0 ' +
         width +
@@ -991,7 +991,9 @@
       if (!x) return "";
       const links = n ? m.edges.filter((a) => a.from === k || a.to === k).map((a) => a.id) : [e.from, e.to];
       return (
-        '<div class="detail"><h3>' +
+        '<div class="detail">' +
+        (section === "system" ? button("nav-dismiss", "×", 'aria-label="Close details" class="close-inspect"') : "") +
+        "<h3>" +
         (e ? no(k) + " · " + route(e) : T(n.name)) +
         "</h3><p>" +
         T(x.detail) +
@@ -1029,9 +1031,9 @@
     function map(i) {
       const v = m.views[i];
       return (
-        '<div class="mobile">' +
-        button("expand", expanded ? "Fit diagram" : "Enlarge diagram") +
-        '</div><div class="map ' +
+        (section === "system" ? "" : '<div class="mobile">' +
+          button("expand", expanded ? "Fit diagram" : "Enlarge diagram") + "</div>") +
+        '<div class="map ' +
         (expanded ? "" : "wide") +
         (zoom ? " zoom" : "") +
         (section==="system" && fitScreen ? " fit-screen" : "") +
@@ -1049,8 +1051,7 @@
                   '<button type="button" data-focus="' +
                   k +
                   '">' +
-                  no(k) +
-                  " · " +
+                  (section === "system" ? '<span class="mobile-no">' + no(k) + "</span>" : no(k) + " · ") +
                   route(edges.get(k)) +
                   '<small style="display:block">' +
                   T(edges.get(k).name) +
@@ -1130,15 +1131,8 @@
     function system() {
       const v = m.views[vi];
       return (
-        '<section class="stack"><div class="row spread"><h2>' +
-        T(v.name) +
-        "</h2>" +
-        '<div class="row">' +
-        (m.views.length > 1 ? opt("view", "View", m.views, vi) : "") +
-        button("fit-screen", fitScreen ? "Fit width" : "Fit screen", pressed(fitScreen)) +
-        button("zoom", zoom ? "Fit diagram" : "Actual size", 'class="wide" ' + pressed(zoom)) +
-        "</div>" +
-        "</div>" +
+        '<section class="stack">' +
+        navigation.toolbar(v) +
         map(vi) +
         (v.note ? '<p class="muted">' + T(v.note) + "</p>" : "") +
         '<div class="row wide">' +
@@ -1827,6 +1821,7 @@
       ...(costs.length ? { cost: "Costs" } : {}),
       review: "Evidence",
     };
+    /* navigation JS */
     function render() {
       explorer.stop();
       root.classList.toggle("engineering-mode", !!groups[section] || section === "graph" || section === "system");
@@ -1835,27 +1830,22 @@
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       $("#stamp").textContent = m.version + "  /  " + m.date;
+      $("#stamp").title = $("#stamp").textContent;
+      $("#title").title = m.summary;
       $("#title").textContent = m.title;
       $("#summary").textContent = m.summary;
       $("#foot").textContent = [m.note, "Architecture Diagram " + bundle.engine]
         .filter(Boolean)
 
         .join(" · ");
-      $("#settings").innerHTML = ["auto", "light", "dark"]
-        .map((v) =>
-          button("theme", v[0].toUpperCase() + v.slice(1), 'data-mode="' + v + '" ' + pressed(mode === v)),
-        )
-        .join("");
-      $("nav").innerHTML = Object.entries(tabs)
-        .map(([k, v]) => button("tab", v, 'data-page="' + k + '" ' + pressed(k === section)))
-        .join("");
-      $("#exports").innerHTML = button("download", "Download draw.io") + button("print", "Print all");
+      $("#settings").innerHTML = navigation.theme();
       $("#panel").innerHTML = groups[section]
         ? detailed.has(section) ? engineering(groups[section][choices[section]]) : overview(section)
         : { graph: explorer.html, system, links: () => ledger(), replay: playback, cost: calculator, review }[section]();
       if (section === "graph") explorer.mount();
       if (section === "replay") paint();
       if (section === "system") mark([focus]);
+      navigation.update();
     }
     function inspect(key) {
       if(section==="graph") return explorer.focus(key);
@@ -1875,6 +1865,7 @@
       focus = key;
       mark([key]);
       $("#inspect").innerHTML = relate(key);
+      $("#inspect").scrollTop = 0;
       $$("[data-key][aria-pressed]").forEach((b) =>
         b.setAttribute("aria-pressed", String(b.dataset.key === key)),
       );
@@ -1895,6 +1886,7 @@
       const el = e.target.closest("[data-act],[data-focus]");
       if (!el) return;
       const d = el.dataset;
+      if (d.act?.startsWith("nav-")) return navigation.action(d);
       if (d.focus) return inspect(d.focus);
       if(d.act?.startsWith("gx-")) return explorer.action(d);
       switch (d.act) {
@@ -1925,25 +1917,23 @@
           } else item?.focus({preventScroll:true});
           return;
         }
-        case "tab":
-          section = d.page;
-          detailed.delete(section);
-          expanded = false;
-          break;
         case "theme":
           mode = d.mode;
           if (mode === "auto") document.documentElement.removeAttribute("data-theme");
           else document.documentElement.dataset.theme = mode;
           break;
         case "fit-screen":
+          expanded = false;
           fitScreen = !fitScreen;
           zoom = false;
           break;
         case "zoom":
+          expanded = false;
           fitScreen = false;
           zoom = !zoom;
           break;
         case "expand":
+          fitScreen = zoom = false;
           expanded = !expanded;
           break;
         case "focus":
@@ -2021,6 +2011,7 @@
     });
     if (m.startSection==="graph") section="graph";
     if (Object.hasOwn(groups,m.startSection) && groups[m.startSection].length) section=m.startSection;
+    navigation.init();
     render();
   })();
 </script>

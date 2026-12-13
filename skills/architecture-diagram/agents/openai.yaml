@@ -1,5 +1,5 @@
 interface:
   display_name: "Architecture Diagram"
-  short_description: "Trace component graphs and review architecture results"
+  short_description: "Browse system diagrams, trace services and review results"
   brand_color: "#1D5BBF"
-  default_prompt: "Use $architecture-diagram to map this system in English with a searchable graph, traceable steps, scenario results and editable draw.io sheets."
+  default_prompt: "Use $architecture-diagram to map this system in English with a navigable sidebar, searchable graph, traceable steps, scenario results and editable draw.io sheets."

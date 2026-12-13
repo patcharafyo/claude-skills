@@ -2,7 +2,7 @@
 name: architecture-diagram
 description: Build English system architecture diagrams, interactive component graphs and editable draw.io handoffs. Use for service dependencies, resource and data placement, request or Q&A traces, scenario results, release gates, and cost estimates in offline HTML.
 metadata:
-  version: "4.0.0"
+  version: "4.1.0"
 ---
 
 # Architecture Diagram
@@ -15,6 +15,12 @@ Start with what a reader needs to understand. Use the supplied examples as desig
 - **Classic single-page document** — use [classic layout](reference/classic.md), [geometry](reference/primitives.md), `template.html` and `scripts/svgkit.py` for a carefully composed overview, legend, numbered table and detailed zoom-ins. Use `page(..., artifact=False)` for an ordinary file. Keep existing classic pages compatible. Pick this for bespoke geometry or a script-free static diagram.
 - **Repository or deployment review** — [evidence guide](reference/evidence.md) covers offline discovery, snapshot comparison, drift and change reporting. Treat discovery as leads. Read the files behind each architectural claim.
 - **Delivery** — [checks and publishing](reference/delivery.md) covers validation, local HTML, embedded readers, private Sites and draw.io. Build locally unless publication is requested. A generic example belongs in a public skill. Keep real traces, pricing ledgers, infrastructure names and private deployment records inside their intended audience.
+
+## Help readers navigate
+
+Build the offline reader with the supplied renderer. Keep the opening diagram at its natural aspect ratio. The sidebar groups the system map, component graph and connections under **System**. **Engineering** leads to the four technical overviews. **Review** offers playback, results, costs and evidence when available. The controls come from the model. Keep them out of the editable drawing and printed sheets.
+
+Give every diagram a short, distinct title that makes sense in a numbered list. Put the whole system first. Arrange detail views in a useful reading order. Preserve exact component names, resource IDs and group names for search. Name each scenario by the question it answers. Use the [reader guide](reference/graph.md#navigate-the-reader) to check the sidebar, search, inspection and return path on both desktop and mobile.
 
 ## Connect components to results
 

@@ -2,6 +2,13 @@
 
 The graph, architecture pages, step-by-step reader and editable drawing all use the same IDs, view geometry and connection numbers. Use [the full architecture](../examples/full-system.json) for a complete deployment, including a failed refresh with evidence. For a smaller system, start from [the engineering example](../examples/engineering.json) and the [base model](model.md). No external runtime is needed.
 
+## Navigate the reader
+
+- Open **Architecture** and expand its chevron for a numbered diagram list. Select the diagram title or use the arrows to move between views. The architecture symbol at the top of the sidebar returns to the first diagram.
+- Collapse the sidebar to icons when the canvas needs more width. It starts compact on smaller laptops. On phones, use the menu for sections, history, printing and the draw.io download. **Enlarge diagram** lets you pan at a larger scale. Select a numbered row for the connection details.
+- Use **Search**, **⌘ K**, **Ctrl K** or **/** outside text fields. Search across sections, diagrams, engineering details, scenarios, services, resource groups and numbered connections. Try a resource name, a question or `#2`. Move with the arrow keys, press Enter to open a match and Escape to close. Selecting a component or link opens it on the graph. The graph also has its own local lookup.
+- Select a service or arrow on a diagram for details. Press Escape or use the close button to return to the diagram. Open **Results** from **Playback** to compare the same scenario. Use the reader’s Back and Forward arrows to revisit a view, selection or step. These controls leave browser history alone. The reader keeps up to 50 visits in memory until reload and pauses playback on navigation.
+
 ## Choose the starting view
 
 The reader exposes the component graph on every build. Set the top-level `startSection` to `graph` to open it first. Omit it to open Architecture. The full system grows to its natural height. Fit screen displays the entire diagram, and Fit width restores its normal size. The optional `graph` object can specify an opening view, flow bindings and an editable results sheet. These IDs reference the synthetic library example.

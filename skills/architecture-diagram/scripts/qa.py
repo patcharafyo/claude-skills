@@ -128,6 +128,94 @@ def mxcheck(browser, xml, client):
     print("mxGraph native decode and encode passed")
 
 
+def exercise_navigation(p, f, m):
+    """Verify keyboard and pointer navigation in the file and the embedded reader."""
+    def act(name):
+        f.locator(f'[data-act="nav-{name}"]:visible').first.click()
+
+    def active(page):
+        require(f.locator("#rail-nav [aria-current=page]").count() == 1 and
+                f.locator(f'[data-page="{page}"][aria-current=page]').count() == 1,
+                f"incorrect sidebar selection for {page}")
+
+    p.set_viewport_size({"width": 1366, "height": 768})
+    f.locator(".nav-brand").click()
+    active("system")
+    w = f.locator("#panel").bounding_box()["width"]
+    act("toggle")
+    require(f.locator("#panel").bounding_box()["width"] > w + 100, "sidebar did not collapse")
+    require(not f.locator("#rail .nav-label:visible").count(), "labels remain in collapsed sidebar")
+    act("toggle")
+    require(f.locator("#diagram-list button").count() == (len(m["views"]) if len(m["views"]) > 1 else 0),
+            "incorrect diagram index")
+    if len(m["views"]) > 1:
+        act("fold")
+        require(f.locator("#diagram-list small").evaluate_all(
+            "els=>els.every(el=>el.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)"
+        ), "wrapped diagram numbers")
+        f.locator("#diagram-list button").nth(1).click()
+        require(f.locator("#view").input_value() == "1", "diagram index did not open view")
+        act("back")
+        require(f.locator("#view").input_value() == "0", "Back lost initial view")
+        act("forward")
+        require(f.locator("#view").input_value() == "1", "Forward lost second view")
+        act("prev")
+        require(f.locator("#view").input_value() == "0", "previous diagram failed")
+        act("next")
+        require(f.locator("#view").input_value() == "1", "next diagram failed")
+        f.locator(".nav-brand").click()
+    f.locator(".map .node").first.press("Enter")
+    require(f.locator("#inspect h3").is_visible(), "inspection panel did not open")
+    f.locator(".map .node").first.press("Escape")
+    require(not f.locator("#inspect h3").count(), "inspection panel did not close")
+    f.locator("#nav-toggle").press("Control+k")
+    query = f.locator("#nav-query")
+    query.fill("__no_such_resource_for_this_check__")
+    require(f.locator("#nav-empty").is_visible(), "empty search state missing")
+    query.press("Escape")
+    require(not query.is_visible(), "Escape did not dismiss search")
+    f.locator("#nav-toggle").press("/")
+    query.press("ArrowDown")
+    require(query.get_attribute("aria-activedescendant") == "nav-opt-1", "arrow navigation failed")
+    if m["edges"]:
+        query.fill("#1")
+        query.press("Enter")
+        active("graph")
+        require(f.locator('.gx-stage [aria-pressed=true]').first.get_attribute("data-focus") ==
+                m["edges"][0]["id"], "connection search selected wrong link")
+    else:
+        query.press("Escape")
+    if m.get("scenarios"):
+        f.locator('[data-page="replay"]').click()
+        idx = len(m["scenarios"])-1
+        f.locator("#case").select_option(str(idx))
+        f.locator('[data-page="results"]').click()
+        active("results")
+        require(f.locator("#gx-case").input_value() == str(idx), "Results lost current scenario")
+        act("back")
+        active("replay")
+        require(f.locator("#case").input_value() == str(idx), "Back lost current scenario")
+    else:
+        require(not f.locator('[data-page="results"]').count(), "empty Results destination")
+    p.set_viewport_size({"width": 375, "height": 810})
+    act("toggle")
+    require(f.locator("#reader-body").evaluate("el=>el.inert"), "drawer focus escaped")
+    f.locator("#nav-close").press("Escape")
+    require(not f.locator("#rail").is_visible(), "drawer did not close")
+    act("toggle")
+    f.locator('[data-page="links"]').click()
+    active("links")
+    require(not f.locator("#rail").is_visible(), "drawer obscures destination")
+    act("search")
+    query.fill(m["nodes"][0]["name"])
+    f.locator('#nav-matches [role=option]').filter(has=f.locator("span", has_text="Component")).first.click()
+    active("graph")
+    require(f.locator(".gx-stage .node[aria-pressed=true]").count() == 1, "component selection failed")
+    p.set_viewport_size({"width": 1440, "height": 940})
+    f.locator(".nav-brand").click()
+    active("system")
+
+
 def exercise_graph(p, f, m):
     def act(name):
         f.locator(f'[data-act="gx-{name}"]').first.click()
@@ -436,6 +524,7 @@ def exercise(p, f, m, dirpath, embedded):
     )
     f.evaluate("()=>dispatchEvent(new Event('beforeprint'))")
     p.emulate_media(media="print")
+    require(not f.locator("#rail").is_visible(), "sidebar leaked into print output")
     require(
         f.locator(".print .map svg:visible").count() == len(m["views"])
         and f.locator(".print .atlas .frame").count()
@@ -514,6 +603,7 @@ def run(folder, mxclient=None, fit=False):
                 f = p
                 if fit:
                     fit_overviews(p)
+            exercise_navigation(p, f, m)
             exercise(p, f, m, folder, embedded)
             require(not errors, str(errors))
             print(

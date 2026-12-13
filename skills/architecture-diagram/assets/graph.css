@@ -1,10 +1,4 @@
 @media screen {
-  #arch3.exploring {
-    padding-block: 10px;
-  }
-  #arch3.exploring nav {
-    margin: 4px 0 10px;
-  }
   #arch3.exploring .gx {
     font-size: 14px;
     line-height: 1.38;
@@ -412,9 +406,6 @@
     stroke: var(--accent);
     stroke-width: 2.7;
   }
-  #arch3.system-mode {
-    padding: 14px clamp(16px, 2.5vw, 40px);
-  }
   #arch3.system-mode .stack {
     gap: 12px;
   }
@@ -438,14 +429,6 @@
   }
 }
 @media screen and (max-width: 720px) {
-  #arch3.exploring nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  #arch3.exploring nav button {
-    flex: none;
-  }
   #arch3 .gx-stage {
     border: var(--divider);
     border-radius: 9px;

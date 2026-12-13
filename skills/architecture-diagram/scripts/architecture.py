@@ -18,7 +18,7 @@ import svgkit
 from drawio_export import H, W, drawio
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 KINDS = ("platform", "ocr", "model", "embeddings", "ranking", "training", "other")
 STATES = ("proposed", "code", "observed", "unverified", "example")
 
@@ -417,10 +417,12 @@ def render(m):
         .replace(':root[data-accent="' + m.get("accent", "blue") + '"]', ":root")
     )
     frag = (ROOT / "assets/reader.html").read_text()
-    for token in ("/* graph JS */", "/* graph CSS */", "/* overview CSS */", "/* overview JS */", "/* palette */", "<!-- symbols -->", "/* model */null"):
+    for token in ("/* navigation CSS */", "/* navigation JS */", "/* graph JS */", "/* graph CSS */", "/* overview CSS */", "/* overview JS */", "/* palette */", "<!-- symbols -->", "/* model */null"):
         require(frag.count(token) == 1, "reader template missing " + token)
     frag = (
-        frag.replace("/* graph CSS */", (ROOT / "assets/graph.css").read_text())
+        frag.replace("/* navigation CSS */", (ROOT / "assets/navigation.css").read_text())
+        .replace("/* navigation JS */", (ROOT / "assets/navigation.js").read_text())
+        .replace("/* graph CSS */", (ROOT / "assets/graph.css").read_text())
         .replace("/* graph JS */", (ROOT / "assets/graph.js").read_text())
         .replace("/* overview CSS */", (ROOT / "assets/overview.css").read_text())
         .replace("/* overview JS */", (ROOT / "assets/overview.js").read_text())

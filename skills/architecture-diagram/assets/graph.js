@@ -605,5 +605,13 @@ const explorer = (() => {
     }
   });
   window.addEventListener("resize", resize);
-  return { html, action, choose, focus: focusItem, mount, stop };
+  // Keep the visible graph context when navigating back, without restarting a timer.
+  function state() {
+    return { tab, scene, fi, caseNo, runNo, at, selected, scale, fit, expandedGraph };
+  }
+  function restore(snapshot) {
+    stop();
+    ({ tab, scene, fi, caseNo, runNo, at, selected, scale, fit, expandedGraph } = snapshot);
+  }
+  return { html, action, choose, focus: focusItem, mount, stop, resize, state, restore };
 })();
