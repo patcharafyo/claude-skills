@@ -1,3 +1,7 @@
+# Classic renderer
+
+Use the parent skill folder as `<skill>`. Copy the template style, theme switch and script from `<skill>/template.html`, and replace all the example content. For larger diagrams read `reference/primitives.md` and use `scripts/svgkit.py` to generate the page from Python. Example imports are in its docstring. Preserve the original accent when editing. Build the numbered connection table first and use the same numbers for badges. Give each SVG a unique marker suffix. Save the ordinary local page with `artifact=False`.
+
 ## Classic HTML layout
 
 1. `div.page-head` holding the `h1` "How <system> fits together" and the theme switch

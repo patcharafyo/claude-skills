@@ -1,48 +1,410 @@
 {
-  "title":"How the library answers a question",
-  "summary":"A reader asks when the library closes. The assistant looks up the current hours and links its answer to the source.",
-  "version":"Library demo 1.0","date":"2026-01-01","accent":"teal",
-  "note":"Synthetic example. All timings and rates are illustrative.",
-  "nodes":[
-    {"id":"reader","name":"Reader","zone":"Browser","tech":"Web chat","icon":"g-person","detail":"Sends a question and receives the answer.","status":"example"},
-    {"id":"api","name":"Assistant","zone":"Application","tech":"Chat API","icon":"g-chat","detail":"Checks membership and builds a cited response.","status":"example","identity":"Session","limit":"20 requests per minute"},
-    {"id":"index","name":"Search index","zone":"Storage","tech":"Passages and dates","icon":"g-database","detail":"Finds policy pages visible to the reader.","status":"example"},
-    {"id":"source","name":"Opening hours","zone":"Library","tech":"Published schedule","icon":"g-book","detail":"Holds term and holiday hours.","status":"example"},
-    {"id":"model","name":"Language model","zone":"Inference","tech":"Answer generation","icon":"g-agent","detail":"Produces a short answer from the selected passage.","status":"example"}
+  "title": "How the library answers a question",
+  "summary": "A reader asks when the library closes. The assistant looks up the current hours and links its answer to the source.",
+  "version": "Library demo 1.0",
+  "date": "2026-01-01",
+  "accent": "teal",
+  "note": "Synthetic example. All timings and rates are illustrative.",
+  "nodes": [
+    {
+      "id": "reader",
+      "name": "Reader",
+      "zone": "Browser",
+      "tech": "Web chat",
+      "icon": "g-person",
+      "detail": "Sends a question and receives the answer.",
+      "status": "example",
+      "role": "Asks a question"
+    },
+    {
+      "id": "api",
+      "name": "Assistant",
+      "zone": "Azure Container Apps",
+      "tech": "Chat API",
+      "icon": "ic-aca",
+      "detail": "Checks membership and builds a cited response.",
+      "status": "example",
+      "identity": "Session",
+      "limit": "20 requests per minute",
+      "role": "Checks access and coordinates tools",
+      "resource": "library-chat-demo",
+      "size": "0.5 vCPU · 1 GiB",
+      "scale": "1–3 replicas · port 8000"
+    },
+    {
+      "id": "index",
+      "name": "Search index",
+      "zone": "Azure Cosmos DB",
+      "tech": "Passages and dates",
+      "icon": "ic-cosmos",
+      "detail": "Finds policy pages visible to the reader.",
+      "status": "example",
+      "role": "Returns matching passages",
+      "resource": "library-index-demo",
+      "size": "Database · Library",
+      "scale": "Serverless · example"
+    },
+    {
+      "id": "source",
+      "name": "Opening hours",
+      "zone": "Library",
+      "tech": "Published schedule",
+      "icon": "g-book",
+      "detail": "Holds term and holiday hours.",
+      "status": "example",
+      "role": "Provides the latest schedule"
+    },
+    {
+      "id": "model",
+      "name": "Language model",
+      "zone": "Microsoft Foundry",
+      "tech": "Answer generation",
+      "icon": "ic-foundry",
+      "detail": "Produces a short answer from the selected passage.",
+      "status": "example",
+      "role": "Drafts the reply"
+    }
   ],
-  "edges":[
-    {"id":"ask","name":"Question","from":"reader","to":"api","both":true,"protocol":"HTTPS","auth":"Session","detail":"Question and cited reply.","status":"example"},
-    {"id":"search","name":"Search","from":"api","to":"index","both":true,"protocol":"HTTPS","auth":"Service identity","detail":"Keywords and reader scope. Returns matching text.","status":"example"},
-    {"id":"answer","name":"Draft","from":"api","to":"model","both":true,"protocol":"HTTPS","auth":"Service identity","detail":"Prompt and permitted excerpts.","status":"example"},
-    {"id":"sync","name":"Index","from":"source","to":"index","protocol":"Batch","auth":"Import role","detail":"Changed pages and dates.","status":"example"},
-    {"id":"lookup","name":"Read schedule","from":"api","to":"source","both":true,"protocol":"HTTPS","auth":"Reader scope","detail":"Request current schedule from the source.","status":"example"}
+  "edges": [
+    {
+      "id": "ask",
+      "name": "Question",
+      "from": "reader",
+      "to": "api",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Session",
+      "detail": "Question and cited reply.",
+      "status": "example"
+    },
+    {
+      "id": "search",
+      "name": "Search",
+      "from": "api",
+      "to": "index",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Service identity",
+      "detail": "Keywords and reader scope. Returns matching text.",
+      "status": "example"
+    },
+    {
+      "id": "answer",
+      "name": "Draft",
+      "from": "api",
+      "to": "model",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Service identity",
+      "detail": "Prompt and permitted excerpts.",
+      "status": "example"
+    },
+    {
+      "id": "sync",
+      "name": "Index",
+      "from": "source",
+      "to": "index",
+      "protocol": "Batch",
+      "auth": "Import role",
+      "detail": "Changed pages and dates.",
+      "status": "example"
+    },
+    {
+      "id": "lookup",
+      "name": "Read schedule",
+      "from": "api",
+      "to": "source",
+      "both": true,
+      "protocol": "HTTPS",
+      "auth": "Reader scope",
+      "detail": "Request current schedule from the source.",
+      "status": "example",
+      "short": "Read hours"
+    }
   ],
-  "views":[
-    {"id":"overview","name":"Library services","grid":[["reader","api","index"],[null,"model","source"]],"edges":["ask","search","answer","sync","lookup"],"note":"Select a service or a numbered connection to inspect it."},
-    {"id":"data","name":"Index updates","grid":[["source","index"]],"edges":["sync"],"note":"The library publishes changed pages before the next query."}
+  "views": [
+    {
+      "id": "overview",
+      "name": "Library services",
+      "grid": [
+        [
+          null,
+          "model"
+        ],
+        [
+          "reader",
+          "api",
+          "index"
+        ],
+        [
+          null,
+          "source"
+        ]
+      ],
+      "edges": [
+        "ask",
+        "search",
+        "answer",
+        "sync",
+        "lookup"
+      ],
+      "note": "The assistant checks the search index and can also read the schedule directly.",
+      "level": "overview",
+      "highlight": [
+        "api"
+      ]
+    },
+    {
+      "id": "deployment",
+      "name": "Deployment and sizing",
+      "grid": [
+        [
+          "reader",
+          "api",
+          "index"
+        ],
+        [
+          null,
+          "model",
+          null
+        ]
+      ],
+      "edges": [
+        "ask",
+        "search",
+        "answer"
+      ],
+      "note": "Example resource names and sizing.",
+      "highlight": [
+        "api"
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Index updates",
+      "grid": [
+        [
+          "source",
+          "index"
+        ]
+      ],
+      "edges": [
+        "sync"
+      ],
+      "note": "The library publishes changed pages before the next query.",
+      "highlight": [
+        "index"
+      ]
+    }
   ],
-  "scenarios":[
-    {"id":"hours","view":"overview","name":"Find closing time","question":"What time does the library close on Friday?","basis":"Synthetic traces · seconds from request","expected":"Friday at 18:00.","runs":[
-      {"name":"Indexed search","total":6,"use":[[2,250,0.001],[6,540,0.003]],"steps":[
-        {"edge":"ask","tool":"Chat","t0":0,"t1":1,"ask":"Identify the day","got":"Friday"},
-        {"edge":"search","tool":"Search","t0":1,"t1":3,"ask":"Friday closing time","got":"One schedule","evidence":"Opening hours, page 1"},
-        {"edge":"answer","tool":"Draft","t0":3.5,"t1":5,"ask":"Cite the schedule","got":"Friday at 18:00"}],
-        "answer":"It closes at 18:00 on Friday.","refs":["Opening hours, page 1"],"result":"Correct"},
-      {"name":"Read the schedule","total":9,"steps":[
-        {"edge":"lookup","tool":"Read","t0":0,"t1":7,"ask":"Get this term’s schedule","got":"Five weekdays"},
-        {"edge":"answer","tool":"Draft","t0":7,"t1":8,"ask":"Read Friday","got":"18:00"}],
-        "answer":"Friday closing time is 18:00.","result":"Correct","use":[[9,900,0.005]]}
-    ]},
-    {"id":"incomplete","view":"overview","name":"Missing evidence","question":"What are the holiday hours?","basis":"Illustrative exception","runs":[{"name":"Holiday lookup","total":4,"steps":[{"edge":"search","t0":0,"t1":2,"tool":"Search","ask":"Holiday opening hours","got":"No current schedule"}],"answer":"No holiday hours have been published.","result":"Insufficient evidence to give a time."}]}
+  "scenarios": [
+    {
+      "id": "hours",
+      "view": "overview",
+      "name": "Find closing time",
+      "question": "What time does the library close on Friday?",
+      "basis": "Synthetic traces · seconds from request",
+      "expected": "Friday at 18:00.",
+      "runs": [
+        {
+          "name": "Indexed search",
+          "total": 6,
+          "use": [
+            [
+              2,
+              250,
+              0.001
+            ],
+            [
+              6,
+              540,
+              0.003
+            ]
+          ],
+          "steps": [
+            {
+              "edge": "ask",
+              "tool": "Chat",
+              "t0": 0,
+              "t1": 1,
+              "ask": "Identify the day",
+              "got": "Friday"
+            },
+            {
+              "edge": "search",
+              "tool": "Search",
+              "t0": 1,
+              "t1": 3,
+              "ask": "Friday closing time",
+              "got": "One schedule",
+              "evidence": "Opening hours, page 1"
+            },
+            {
+              "edge": "answer",
+              "tool": "Draft",
+              "t0": 3.5,
+              "t1": 5,
+              "ask": "Cite the schedule",
+              "got": "Friday at 18:00"
+            }
+          ],
+          "answer": "It closes at 18:00 on Friday.",
+          "refs": [
+            "Opening hours, page 1"
+          ],
+          "result": "Correct"
+        },
+        {
+          "name": "Read the schedule",
+          "total": 9,
+          "steps": [
+            {
+              "edge": "lookup",
+              "tool": "Read",
+              "t0": 0,
+              "t1": 7,
+              "ask": "Get this term’s schedule",
+              "got": "Five weekdays"
+            },
+            {
+              "edge": "answer",
+              "tool": "Draft",
+              "t0": 7,
+              "t1": 8,
+              "ask": "Read Friday",
+              "got": "18:00"
+            }
+          ],
+          "answer": "Friday closing time is 18:00.",
+          "result": "Correct",
+          "use": [
+            [
+              9,
+              900,
+              0.005
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "incomplete",
+      "view": "overview",
+      "name": "Missing evidence",
+      "question": "What are the holiday hours?",
+      "basis": "Illustrative exception",
+      "runs": [
+        {
+          "name": "Holiday lookup",
+          "total": 4,
+          "steps": [
+            {
+              "edge": "search",
+              "t0": 0,
+              "t1": 2,
+              "tool": "Search",
+              "ask": "Holiday opening hours",
+              "got": "No current schedule"
+            }
+          ],
+          "answer": "No holiday hours have been published.",
+          "result": "Insufficient evidence to give a time."
+        }
+      ]
+    }
   ],
-  "costs":[{"id":"example","name":"Library demand","currency":"USD","basis":"Synthetic planning example. Edit a rate or quantity to compare costs.","exclusions":"Tax and support. The example has no training cost.","lines":[
-    {"id":"host","name":"Hosting","period":"monthly","kind":"platform","qty":2,"per":1,"unit":"instances","rate":10,"basis":"Sample flat fee"},
-    {"id":"pages","name":"Initial scan","period":"once","kind":"ocr","qty":1500,"per":1000,"unit":"pages","rate":4,"basis":"Scanned pages only"},
-    {"id":"embedding","name":"Initial index","period":"once","kind":"embeddings","qty":500000,"per":1000000,"unit":"tokens","rate":0.1,"basis":"One import"},
-    {"id":"askIn","name":"Input tokens","period":"monthly","kind":"model","qty":4000000,"per":1000000,"unit":"tokens","rate":2,"basis":"Assumes 2,000 questions"},
-    {"id":"askOut","name":"Output tokens","period":"monthly","kind":"model","qty":500000,"per":1000000,"unit":"tokens","rate":6,"basis":"250 output tokens per question"},
-    {"id":"rank","name":"Reranking","period":"monthly","kind":"ranking","qty":2000,"per":1000,"unit":"calls","rate":null,"basis":"Rate unknown"}
-  ]}],
-  "rules":["Only visible passages can be quoted.","When no current schedule exists, state the limitation."],
-  "translations":{"How the library answers a question":"ห้องสมุดตอบคำถามอย่างไร","What time does the library close on Friday?":"วันศุกร์ห้องสมุดปิดกี่โมง","Architecture":"สถาปัตยกรรม","Connections":"การเชื่อมต่อ","Costs":"ค่าใช้จ่าย","Playback":"เล่นซ้ำ","Evidence":"หลักฐาน","Reader":"ผู้อ่าน","Assistant":"ผู้ช่วย","Search index":"ดัชนีค้นหา","Library services":"บริการห้องสมุด"}
+  "costs": [
+    {
+      "id": "example",
+      "name": "Library demand",
+      "currency": "USD",
+      "basis": "Synthetic planning example. Edit a rate or quantity to compare costs.",
+      "exclusions": "Tax and support. The example has no training cost.",
+      "lines": [
+        {
+          "id": "host",
+          "name": "Hosting",
+          "period": "monthly",
+          "kind": "platform",
+          "qty": 2,
+          "per": 1,
+          "unit": "instances",
+          "rate": 10,
+          "basis": "Sample flat fee"
+        },
+        {
+          "id": "pages",
+          "name": "Initial scan",
+          "period": "once",
+          "kind": "ocr",
+          "qty": 1500,
+          "per": 1000,
+          "unit": "pages",
+          "rate": 4,
+          "basis": "Scanned pages only"
+        },
+        {
+          "id": "embedding",
+          "name": "Initial index",
+          "period": "once",
+          "kind": "embeddings",
+          "qty": 500000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 0.1,
+          "basis": "One import"
+        },
+        {
+          "id": "askIn",
+          "name": "Input tokens",
+          "period": "monthly",
+          "kind": "model",
+          "qty": 4000000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 2,
+          "basis": "Assumes 2,000 questions"
+        },
+        {
+          "id": "askOut",
+          "name": "Output tokens",
+          "period": "monthly",
+          "kind": "model",
+          "qty": 500000,
+          "per": 1000000,
+          "unit": "tokens",
+          "rate": 6,
+          "basis": "250 output tokens per question"
+        },
+        {
+          "id": "rank",
+          "name": "Reranking",
+          "period": "monthly",
+          "kind": "ranking",
+          "qty": 2000,
+          "per": 1000,
+          "unit": "calls",
+          "rate": null,
+          "basis": "Rate unknown"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "Only visible passages can be quoted.",
+    "When no current schedule exists, state the limitation."
+  ],
+  "translations": {
+    "How the library answers a question": "ห้องสมุดตอบคำถามอย่างไร",
+    "What time does the library close on Friday?": "วันศุกร์ห้องสมุดปิดกี่โมง",
+    "Architecture": "สถาปัตยกรรม",
+    "Connections": "การเชื่อมต่อ",
+    "Costs": "ค่าใช้จ่าย",
+    "Playback": "เล่นซ้ำ",
+    "Evidence": "หลักฐาน",
+    "Reader": "ผู้อ่าน",
+    "Assistant": "ผู้ช่วย",
+    "Search index": "ดัชนีค้นหา",
+    "Library services": "บริการห้องสมุด"
+  }
 }

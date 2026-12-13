@@ -34,6 +34,7 @@ import html as _html
 import os
 import re
 import sys
+from pathlib import Path
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ACCENTS = {  # light, light soft, dark, dark soft (same values as template.html)
@@ -265,7 +266,7 @@ class Diagram:
 # ── icons ──────────────────────────────────────────────────────────────
 def sprite(used):
     """A hidden <svg> holding only the icons in `used`, plus the gradients, clip paths and masks they reference."""
-    src = open(os.path.join(SKILL, "assets", "icons.svg"), encoding="utf-8").read()
+    src = Path(SKILL, "assets", "icons.svg").read_text(encoding="utf-8")
     defs_m = re.search(r"<defs>(.*?)</defs>", src, re.S)
     # Shared defs an icon can reference: gradients, clip paths and masks. A gradient is either
     # self-closing (<linearGradient … href="#other"/>) or has a closing tag. Matching only the
@@ -296,7 +297,7 @@ def sprite(used):
 
 
 def icon_names():
-    src = open(os.path.join(SKILL, "assets", "icons.svg"), encoding="utf-8").read()
+    src = Path(SKILL, "assets", "icons.svg").read_text(encoding="utf-8")
     return re.findall(r'<symbol id="([^"]+)"', src)
 
 
@@ -312,7 +313,7 @@ ICON_CSS = """
 def page(title, h1, lede, sections, rules, footer, accent="orange", artifact=True, diagrams=()):
     """sections: list of (h2, html) in page order; rules: list of (bold rule, reason).
     diagrams: the Diagram objects on the page, so the sprite carries their icons."""
-    tpl = open(os.path.join(SKILL, "template.html"), encoding="utf-8").read()
+    tpl = Path(SKILL, "template.html").read_text(encoding="utf-8")
     style = re.search(r"<style>.*?</style>", tpl, re.S).group(0)
     switch = re.search(r"<!-- theme switch -->.*?<!-- /theme switch -->", tpl, re.S).group(0)
     script = re.search(r"<!-- theme switch script -->.*?<!-- /theme switch script -->", tpl, re.S).group(0)

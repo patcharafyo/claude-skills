@@ -1,0 +1,5 @@
+interface:
+  display_name: "Architecture Diagram"
+  short_description: "Build interactive HTML and editable draw.io diagrams"
+  brand_color: "#B4510F"
+  default_prompt: "Use $architecture-diagram to explain this system with a high-level overview, detailed service diagrams and an editable draw.io handoff."

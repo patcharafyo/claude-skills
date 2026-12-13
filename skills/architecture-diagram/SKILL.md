@@ -16,6 +16,14 @@ Start with what a reader needs to understand. An existing drawing, user format, 
 - **Repository or deployment review** — [evidence guide](reference/evidence.md) covers offline discovery, snapshot comparison, drift and change reporting. Treat discovery as leads. Read the files behind each architectural claim.
 - **Delivery** — [checks and publishing](reference/delivery.md) covers validation, local HTML, embedded readers, private Sites and draw.io. Build locally unless publication is requested. A generic example belongs in a public skill. Keep real traces, pricing ledgers, infrastructure names and private deployment records inside their intended audience.
 
+## Keep the classic look
+
+Start with the whole system, a one-sentence request path, a caption and the numbered connection table. Use the existing accent when updating a diagram. The default is orange. Keep neutral rounded deployment zones, centered component boxes, top-right icon tiles, dark circular numbers, orthogonal arrows and an in-diagram legend. Use solid lines for runtime, dashed lines for deployment or startup and one accent for the main path. Include only the relevant legend keys. Preserve the dot grid in the interactive view. During replay each moving dot shows how far a call has progressed in its recorded or simulated interval.
+
+## Prepare a developer handoff
+
+For a developer audience, default to one editable multi-page draw.io document and the matching offline HTML. Give the first page a high-level purpose and the following pages one technical question each. Highlight one to three services per view. Reuse the same IDs and numbers. See [model and developer handoff](reference/model.md) for service names, hardware, scale, identity, access, ports and icon rules. Include the generated service inventory and connection register. Check the file in a local editor or viewer when possible. Make a separate shareable model without restricted traces or pricing when the audiences differ.
+
 ## Design from evidence
 
 1. Identify the environment, audience and date. For code, record the revision and inspect that tree, e.g. `git show REV:path`. Note relevant uncommitted differences. A design, a checked-in setting, an observed deployment and a successful end-to-end run are different evidence. Give claims a source and mark proposals or unknowns.
