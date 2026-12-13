@@ -1,6 +1,6 @@
 # Classic renderer
 
-Use the parent skill folder as `<skill>`. Copy the template style, theme switch and script from `<skill>/template.html`, and replace all the example content. For larger diagrams read `reference/primitives.md` and use `scripts/svgkit.py` to generate the page from Python. Example imports are in its docstring. Preserve the original accent when editing. Build the numbered connection table first and use the same numbers for badges. Give each SVG a unique marker suffix. Save the ordinary local page with `artifact=False`.
+Use the parent skill folder as `<skill>`. Copy the template style, theme switch and script from `<skill>/template.html`, and replace all the example content. For larger diagrams read `reference/primitives.md` and use `scripts/svgkit.py` to generate the page from Python. Example imports are in its docstring. Use the professional blue default unless a specific palette was requested. Build the numbered connection table first and use the same numbers for badges. Give each SVG a unique marker suffix. Save the ordinary local page with `artifact=False`.
 
 ## Classic HTML layout
 
@@ -92,8 +92,8 @@ Set one attribute on the `<html>` tag:
 
 | Accent | Light | Dark | Good for |
 | --- | --- | --- | --- |
-| `orange` (default) | `#b4510f` | `#f09a5c` | Warm, stands out; the current house look |
-| `blue` | `#1d5bbf` | `#7eaef5` | The safest corporate choice; reviews, exec readers |
+| `orange` | `#b4510f` | `#f09a5c` | Optional warm palette |
+| `blue` (default) | `#1d5bbf` | `#7eaef5` | The safest corporate choice; reviews, exec readers |
 | `green` | `#1d7646` | `#63c48e` | Operations, data pipelines, cost, the "healthy path" |
 | `teal` | `#0e6f7a` | `#4fc1cc` | Cloud and infrastructure; a calmer alternative to blue |
 | `purple` | `#5b45b5` | `#a99bf2` | AI and model features |
@@ -122,8 +122,8 @@ on the bare `:root` rule there, because no `data-accent` attribute can be set.
 
 An Artifact page has no `<html>`, `<head>` or `<body>`. Start the file with `<title>` and
 `<meta name="claude:viewport-fit-sides" content="cover">`, then the style block. Because
-no `data-accent` can be set, put the chosen preset on the bare `:root` rule (keep an
-`orange` rule so `accent.py check` still sees every preset), and give `main` the gutters
+no `data-accent` can be set, put the chosen preset on the bare `:root` rule (keep a
+`blue` rule so `accent.py check` still sees every preset), and give `main` the gutters
 `padding-left: max(24px, env(safe-area-inset-left, 0px))` and the same on the right, with
 `padding-block` for top and bottom. `svgkit.page(..., artifact=True)` does all of this.
 A local preview of such a file has no viewport meta, so its phone-width check only

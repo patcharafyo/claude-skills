@@ -1,8 +1,8 @@
 ---
 name: architecture-diagram
-description: Create or update architecture diagrams, service and data flows, editable draw.io files, and offline interactive HTML architecture guides. Use for system maps, deployment and access boundaries, animated scenario or Q&A trace playback, version comparisons, and architecture cost estimates.
+description: Create or update architecture diagrams, service and data flows, editable draw.io files, and offline interactive HTML architecture guides. Use for complete engineering handoffs, resource groups and database zones, functional flows, deployment environments and approval gates, animated scenario or Q&A trace playback, version comparisons, and architecture cost estimates.
 metadata:
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # Architecture Diagram
@@ -18,7 +18,16 @@ Start with what a reader needs to understand. An existing drawing, user format, 
 
 ## Keep the classic look
 
-Start with the whole system, a one-sentence request path, a caption and the numbered connection table. Use the existing accent when updating a diagram. The default is orange. Keep neutral rounded deployment zones, centered component boxes, top-right icon tiles, dark circular numbers, orthogonal arrows and an in-diagram legend. Use solid lines for runtime, dashed lines for deployment or startup and one accent for the main path. Include only the relevant legend keys. Preserve the dot grid in the interactive view. During replay each moving dot shows how far a call has progressed in its recorded or simulated interval.
+Start with the whole system, a one-sentence request path, a caption and the numbered connection table. Use black and white with muted neutral grays, a restrained professional blue accent, two-tone service boxes and blue underlines. Default to blue on new work and on refreshed documents unless a requested brand or palette takes precedence. Set `accent` to `blue` when upgrading older orange models. Keep official service icons in their original colors. Keep neutral rounded deployment zones, centered component boxes, top-right icon tiles, dark circular numbers, orthogonal arrows and an in-diagram legend. Use solid lines for runtime, dashed lines for deployment or startup and one accent for the main path. Include only the relevant legend keys. Preserve the dot grid in the interactive view. During replay each moving dot shows how far a call has progressed in its recorded or simulated interval.
+
+## Build the full architecture
+
+When asked for full architecture or a multi-team review, use [the engineering guide](reference/engineering.md) and [complete example](examples/engineering.json). Keep the concise overview first. Add separate diagrams for the following questions, with matching HTML and editable draw.io pages.
+
+- **Infrastructure** — Which environment, account, resource group, region, availability zone, network and subnet contain each component? Show shared and external boundaries and the links across them.
+- **Data** — Which service owns each database, schema and storage location? Show writers, readers, identities, retention, backup and recovery.
+- **Development** — What does each function do in sequence? Include the triggering actor, inputs, decision points, data changes, outputs and failure or retry paths.
+- **DevOps** — Which branch and artifact reach each environment? Show build, tests, gates, approver roles, decisions, configuration, validation and rollback. Separate service test jobs from test deployments. Distinguish what ran, what is configured and what remains proposed or unknown.
 
 ## Prepare a developer handoff
 

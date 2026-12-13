@@ -310,7 +310,7 @@ ICON_CSS = """
   .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }"""
 
 
-def page(title, h1, lede, sections, rules, footer, accent="orange", artifact=True, diagrams=()):
+def page(title, h1, lede, sections, rules, footer, accent="blue", artifact=True, diagrams=()):
     """sections: list of (h2, html) in page order; rules: list of (bold rule, reason).
     diagrams: the Diagram objects on the page, so the sprite carries their icons."""
     tpl = Path(SKILL, "template.html").read_text(encoding="utf-8")
@@ -324,13 +324,13 @@ def page(title, h1, lede, sections, rules, footer, accent="orange", artifact=Tru
         if accent not in ACCENTS:
             raise ValueError("artifact=True needs a preset accent; paste a brand rule by hand")
         l, ls, d, ds = ACCENTS[accent]
-        ol, ols, od, ods = ACCENTS["orange"]
-        keep_orange = ("" if accent == "orange" else
-                       rf'\1:root[data-accent="orange"]    {{ --accent-l: {ol}; --accent-soft-l: {ols}; --accent-d: {od}; --accent-soft-d: {ods}; }}')
+        ol, ols, od, ods = ACCENTS["blue"]
+        keep_blue = ("" if accent == "blue" else
+                       rf'\1:root[data-accent="blue"]    {{ --accent-l: {ol}; --accent-soft-l: {ols}; --accent-d: {od}; --accent-soft-d: {ods}; }}')
         # An Artifact has no <html> tag to carry data-accent, so the chosen preset goes on the bare :root rule.
         style = re.sub(r"(\n\s*):root\s*\{ --accent-l:[^}]*\}",
                        rf"\1:root                          {{ --accent-l: {l}; --accent-soft-l: {ls}; --accent-d: {d}; --accent-soft-d: {ds}; }}  /* {accent}, set for this page */"
-                       + keep_orange, style, count=1)
+                       + keep_blue, style, count=1)
         style = style.replace("main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 64px; }",
                               "main { max-width: 1240px; margin: 0 auto; padding-block: 40px 64px; "
                               "padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }")

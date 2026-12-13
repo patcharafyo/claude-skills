@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-accent="orange">
+<html lang="en" data-accent="blue">
 <!-- Template for the architecture-diagram skill. A finished, real page: copy it,
      keep the style block and the theme switch (markup and script) as they are,
      and replace the content. -->
@@ -9,15 +9,15 @@
 <title>LLM Harness Architecture</title>
 <style>
   /* ── Architecture diagram house style ─────────────────────────────────
-     Accent: set data-accent on <html> to orange (default), blue, green, teal,
+     Accent: set data-accent on <html> to blue (default), orange, green, teal,
      purple, red or graphite. Theme: leave data-theme off to follow the
      viewer's system, or set data-theme="light" / "dark" to force one.
      Never hard-code colours in the SVG; use the classes below.          */
 
   /* Accent presets: one rule each, light (-l) and dark (-d) values.
      All pass scripts/accent.py check. Add a brand rule with accent.py make. */
-  :root                          { --accent-l: #b4510f; --accent-soft-l: #fdf1e8; --accent-d: #f09a5c; --accent-soft-d: #3a291c; }
-  :root[data-accent="blue"]      { --accent-l: #1d5bbf; --accent-soft-l: #ebf2fc; --accent-d: #7eaef5; --accent-soft-d: #1c2a40; }
+  :root                          { --accent-l: #1d5bbf; --accent-soft-l: #ebf2fc; --accent-d: #7eaef5; --accent-soft-d: #1c2a40; }
+  :root[data-accent="orange"]    { --accent-l: #b4510f; --accent-soft-l: #fdf1e8; --accent-d: #f09a5c; --accent-soft-d: #3a291c; }
   :root[data-accent="green"]     { --accent-l: #1d7646; --accent-soft-l: #e8f5ed; --accent-d: #63c48e; --accent-soft-d: #19322a; }
   :root[data-accent="teal"]      { --accent-l: #0e6f7a; --accent-soft-l: #e4f3f4; --accent-d: #4fc1cc; --accent-soft-d: #163236; }
   :root[data-accent="purple"]    { --accent-l: #5b45b5; --accent-soft-l: #f0edfb; --accent-d: #a99bf2; --accent-soft-d: #262242; }

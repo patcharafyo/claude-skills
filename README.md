@@ -6,17 +6,17 @@ it uses.
 
 | Skill | What it does |
 | --- | --- |
-| [architecture-diagram](skills/architecture-diagram/SKILL.md) | **v3.0.0** builds offline HTML and editable draw.io from one model. Includes overview and detail pages, an inventory, numbered connections, Q&A playback, scenario costs and deployment checks. The classic HTML layout is still available. |
+| [architecture-diagram](skills/architecture-diagram/SKILL.md) | **v3.1.0** builds offline HTML and editable draw.io from one model. Includes resource groups and data zones, functional flows, deployment and approval gates, Q&A playback and editable costs. The classic HTML layout is still available. |
 
-[Download the packaged skill](https://github.com/patcharafyo/claude-skills/releases/tag/architecture-diagram-v3.0.0) or try the [synthetic library example](skills/architecture-diagram/examples/library.json) locally with Python 3.10 or newer.
+[Download the packaged skill](https://github.com/patcharafyo/claude-skills/releases/tag/architecture-diagram-v3.1.0) or try the [synthetic library example](skills/architecture-diagram/examples/engineering.json) locally with Python 3.10 or newer.
 
 ```bash
 cd skills/architecture-diagram
-python3 scripts/architecture.py build examples/library.json --out /tmp/library-demo
-python3 scripts/architecture.py check examples/library.json --out /tmp/library-demo
+python3 scripts/architecture.py build examples/engineering.json --out /tmp/library-demo
+python3 scripts/architecture.py check examples/engineering.json --out /tmp/library-demo
 ```
 
-Open `/tmp/library-demo/index.html` in a browser or edit `architecture.drawio` in diagrams.net. See the [model guide](skills/architecture-diagram/reference/model.md), [evidence checks](skills/architecture-diagram/reference/evidence.md) and [delivery checklist](skills/architecture-diagram/reference/delivery.md).
+Open `/tmp/library-demo/index.html` in a browser or edit `architecture.drawio` in diagrams.net. See the [engineering guide](skills/architecture-diagram/reference/engineering.md), [model guide](skills/architecture-diagram/reference/model.md), [evidence checks](skills/architecture-diagram/reference/evidence.md) and [delivery checklist](skills/architecture-diagram/reference/delivery.md).
 
 ## Use a skill in Claude Code (every project)
 

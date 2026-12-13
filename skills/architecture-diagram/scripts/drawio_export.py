@@ -108,7 +108,7 @@ def sheet(root, key, name, model, width, height, accent):
     return r
 
 
-def register(root, model, accent, key, title, columns, rows):
+def register(root, model, accent, key, title, columns, rows, drawing=None):
     width = sum(w for _, w in columns) + 64
     heights = [
         max(
@@ -122,8 +122,22 @@ def register(root, model, accent, key, title, columns, rows):
         )
         for row in rows
     ]
-    r = sheet(root, key, title, model, width, sum(heights) + 182, accent)
-    y = 104
+    offset = 0
+    if drawing:
+        note_height = 22 * len(textwrap.wrap(drawing["note"], 140)) + 10
+        offset = drawing["height"] + note_height + 20
+    r = sheet(root, key, title, model, width, sum(heights) + 182 + offset, accent)
+    if drawing:
+        label(r, "_note", 22, 80, width - 44, note_height, drawing["note"], 14)
+        engineering_diagram(
+            r,
+            drawing,
+            accent,
+            svgkit.ACCENTS[model.get("accent", "blue")][1],
+            (width - 1200) // 2,
+            94 + note_height,
+        )
+    y = 104 + offset
     for i, (row, h) in enumerate(zip([[k for k, _ in columns]] + rows, [42] + heights)):
         x = 32
         for j, (value, (_, w)) in enumerate(zip(row, columns)):
@@ -201,12 +215,12 @@ def legend(r, geo, colors):
         label(r, "_explain" + kind, x + 39, 119, 150, 28, caption, 13, INK)
 
 
-def drawio(model, layouts):
+def drawio(model, layouts, pages=()):
     root = ET.Element("mxfile", host="app.diagrams.net")
     edges = {e["id"]: e for e in model["edges"]}
     nodes = {n["id"]: n for n in model["nodes"]}
     nums = {k: i + 1 for i, k in enumerate(edges)}
-    accent, tint = svgkit.ACCENTS[model.get("accent", "orange")][:2]
+    accent, tint = svgkit.ACCENTS[model.get("accent", "blue")][:2]
     colors = {"ink": INK, "hot": accent, "dash": MUTED}
     for view, geo in zip(model["views"], layouts):
         overview = view.get("level") == "overview"
@@ -263,6 +277,17 @@ def drawio(model, layouts):
                 34,
                 "",
                 f"rounded=1;arcSize=22;fillColor=#FFFFFF;strokeColor={stroke};",
+                k,
+            )
+            vertex(
+                r,
+                k + ".rule",
+                28,
+                132,
+                W - 56,
+                2,
+                "",
+                f"fillColor={accent if hot else LINE};strokeColor=none;",
                 k,
             )
             uri = icon_uri(n.get("icon", "g-server"))
@@ -360,6 +385,18 @@ def drawio(model, layouts):
                 for x, y in pts[1:-1]:
                     ET.SubElement(arr, "mxPoint", x=str(x + left), y=str(y + top))
 
+    for p in pages:
+        register(
+            root,
+            model,
+            accent,
+            p["id"],
+            p["name"],
+            list(zip(p["heads"], p["widths"])),
+            p["rows"],
+            p,
+        )
+
     def join(*values):
         return " · ".join(str(v) for v in values if v) or "—"
 
@@ -417,3 +454,95 @@ def drawio(model, layouts):
             routes,
         )
     return ET.tostring(root, encoding="unicode")
+
+
+def engineering_diagram(r, p, accent, tint, left, top):
+    boxes = {b["key"]: b for b in p["boxes"]}
+    for k, b in boxes.items():
+        parent = boxes.get(b["parent"])
+        x = b["x"] - parent["x"] if parent else b["x"] + left
+        y = b["y"] - parent["y"] if parent else b["y"] + top
+        w, h = b["w"], b["h"]
+        color = accent if b["style"] == "focus" else LINE
+        fill = {"focus": tint, "plain": "#FFFFFF", "shade": SOFT}[b["style"]]
+        vertex(
+            r,
+            k,
+            x,
+            y,
+            w,
+            h,
+            "",
+            f"rounded=1;absoluteArcSize=1;arcSize=20;fillColor={fill};strokeColor={color};container=1;collapsible=0;recursiveResize=0;",
+            b["parent"] or "1",
+        )
+        if b["style"] != "shade":
+            vertex(
+                r,
+                k + ".rule",
+                16,
+                h - 6,
+                w - 32,
+                2,
+                "",
+                f"strokeColor=none;fillColor={accent};",
+                k,
+            )
+        if b["icon"]:
+            vertex(
+                r,
+                k + ".icon",
+                w - 46,
+                10,
+                30,
+                30,
+                "",
+                f"shape=image;imageAspect=1;image={icon_uri(b['icon'])};",
+                k,
+            )
+        for j, line in enumerate(b["lines"]):
+            role = line["role"]
+            ink = {"label": accent, "body": MUTED, "title": INK}[role]
+            label(
+                r,
+                k + ".line" + str(j),
+                5,
+                line["y"] - 1,
+                w - 12,
+                line["size"] + 6,
+                line["text"],
+                line["size"],
+                ink,
+                role != "body",
+                k,
+            )
+    for i, l in enumerate(p["links"]):
+        ports = (
+            "exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+            if l["across"]
+            else "exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
+        )
+        direction = l.get("direction", "out")
+        if "direction" in l:
+            a, b = boxes[l["start"]], boxes[l["end"]]
+            ratio = (b["y"] + b["h"] / 2 - a["y"]) / a["h"]
+            ports = f"exitX=1;exitY={ratio:.7f};entryX=0;entryY=0.5;"
+        arrows = (
+            "startArrow="
+            + ("block" if direction != "out" else "none")
+            + ";endArrow="
+            + ("none" if direction == "in" else "block")
+            + ";"
+        )
+        color = INK if l["across"] else accent
+        cell = ET.SubElement(
+            r,
+            "mxCell",
+            id="_line" + str(i),
+            edge="1",
+            parent="1",
+            source=l["start"],
+            target=l["end"],
+            style=ports + arrows + f"strokeColor={color};strokeWidth=1.8;",
+        )
+        ET.SubElement(cell, "mxGeometry", relative="1", **{"as": "geometry"})

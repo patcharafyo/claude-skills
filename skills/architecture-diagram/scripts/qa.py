@@ -7,14 +7,32 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from architecture import load, render, require
+from engineering import pages
 from playwright.sync_api import sync_playwright
 
 
 def verify_xml(xml, m):
     diagrams = ET.fromstring(xml).findall("diagram")
     require(
-        len(diagrams) == len(m["views"]) + 1 + bool(m["edges"]), "page count mismatch"
+        len(diagrams) == len(m["views"]) + len(pages(m)) + 1 + bool(m["edges"]),
+        "page count mismatch",
     )
+    for drawing, diagram in zip(pages(m), diagrams[len(m["views"]) :]):
+        require(diagram.get("id") == drawing["id"], "engineering page mismatch")
+        cells = diagram.findall("mxGraphModel/root/mxCell")
+        by_id = {c.get("id"): c for c in cells}
+        require(len(by_id) == len(cells), "duplicate engineering ID")
+        for box in drawing["boxes"]:
+            require(
+                by_id[box["key"]].get("parent") == (box["parent"] or "1"),
+                "group mismatch",
+            )
+        for i, link in enumerate(drawing["links"]):
+            c = by_id["_line" + str(i)]
+            require(
+                c.get("source") == link["start"] and c.get("target") == link["end"],
+                "engineering connector mismatch",
+            )
     for diagram, v in zip(diagrams, m["views"]):
         cells = diagram.findall("mxGraphModel/root/mxCell")
         vertices = {
@@ -132,6 +150,47 @@ def exercise(p, f, m, dirpath, embedded):
             "language switch",
         )
         click("language")
+    p.set_viewport_size({"width": 1440, "height": 950})
+    for kind in ("infra", "data", "flows", "release"):
+        subset = [d for d in pages(m) if d["kind"] == kind]
+        if not subset:
+            continue
+        tab(kind)
+        for i, d in enumerate(subset):
+            if len(subset) > 1:
+                f.locator("#chapter").select_option(str(i))
+            require(
+                f.locator(".atlas .frame").count() == len(d["boxes"]),
+                "missing diagram components",
+            )
+            require(
+                f.locator("#panel tbody tr").count() == len(d["rows"]),
+                "missing engineering evidence",
+            )
+            require(
+                f.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"),
+                "engineering page overflow",
+            )
+            p.set_viewport_size({"width": 375, "height": 850})
+            require(
+                f.locator(".compact-row:visible").count() > 0,
+                "missing compact engineering diagram",
+            )
+            require(
+                f.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"),
+                "mobile engineering overflow",
+            )
+            p.set_viewport_size({"width": 1440, "height": 950})
+            bad = f.evaluate("""()=>[...document.querySelectorAll('.atlas text')].filter(t=>{
+                const b=t.getBBox(),rect=t.parentNode.querySelector('.frame').getBBox();
+                return b.x<0||b.y<0||b.x+b.width>rect.width-4||b.y+b.height>rect.height
+            }).map(t=>t.textContent)""")
+            require(not bad, f"engineering label overflow in {d['name']}: {bad}")
+        if f.locator(".atlas [data-key]").count():
+            f.locator(".atlas [data-key]").first.press("Enter")
+            require(
+                f.locator("#inspect h3").count() == 1, "missing engineering reference"
+            )
     tab("links")
     rows = f.locator("tbody tr")
     require(rows.count() == len(m["edges"]), "missing table rows")
@@ -233,7 +292,10 @@ def exercise(p, f, m, dirpath, embedded):
     f.evaluate("()=>dispatchEvent(new Event('beforeprint'))")
     p.emulate_media(media="print")
     require(
-        f.locator(".print svg:visible").count() == len(m["views"]), "print map missing"
+        f.locator(".print .map svg:visible").count() == len(m["views"])
+        and f.locator(".print .atlas .frame").count()
+        == sum(len(x["boxes"]) for x in pages(m)),
+        "print map missing",
     )
     require(
         f.locator(".print .answer:visible").count()

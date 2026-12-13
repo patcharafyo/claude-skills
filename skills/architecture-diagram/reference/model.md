@@ -9,6 +9,8 @@ python3 scripts/architecture.py check examples/library.json --out /tmp/library-d
 
 Open `index.html` offline. It includes the model and a download of the same editable `architecture.drawio`. Each view is a native mxGraph page. Source edits to `model.json` regenerate all outputs. The build is one-way, so keep hand-edited draw.io copies separately. Use `artifact.html` for a compatible sandbox. The Python builder needs only the standard library. See delivery.md for testing and publishing.
 
+For resource groups, data zones, sequenced functions and release gates, add the [engineering model](engineering.md). The default accent is blue.
+
 ## Model fields
 
 Plain text only. Required strings must be nonempty. IDs start with a letter and use ASCII letters, digits, underscores and hyphens. Node and edge IDs share a namespace. The order of edges fixes the displayed numbers. Refer to an edge by ID, never by its number.

@@ -494,7 +494,175 @@
       gap: 6px;
     }
   }
+  #arch3 .node .rule {
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  #arch3 .node:is(.on, .hot, :hover) .rule {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
+  #arch3 .atlas {
+    overflow: auto;
+    background: var(--page);
+    border: var(--hair);
+    border-radius: 12px;
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--line) 32%, transparent) 0.85px,
+      transparent 1px
+    );
+    background-size: 16px 16px;
+  }
+  #arch3 .atlas svg {
+    display: block;
+    min-width: 1080px;
+    width: 100%;
+    font-family: inherit;
+  }
+  #arch3 .atlas .frame {
+    stroke: var(--line);
+    fill: var(--box);
+  }
+  #arch3 .atlas .shade .frame {
+    fill: var(--zone);
+  }
+  #arch3 .atlas .focus .frame {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+  #arch3 .atlas [data-act] {
+    cursor: pointer;
+  }
+  #arch3 .atlas [data-act]:is(:focus, :hover) .frame {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
+  #arch3 .atlas .label {
+    fill: var(--accent);
+    font-weight: 650;
+  }
+  #arch3 .atlas .title {
+    fill: var(--ink);
+    font-weight: 650;
+  }
+  #arch3 .atlas .body {
+    fill: var(--muted);
+  }
+  #arch3 .atlas .rule {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  #arch3 .atlas .wireline {
+    stroke: var(--ink);
+    stroke-width: 1.7;
+  }
+  #arch3 .atlas .sequence {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  #arch3 .atlas text {
+    pointer-events: none;
+  }
+  #arch3 .atlas td {
+    font-size: 14px;
+  }
+  #arch3 .guide {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  #arch3 .engineering th {
+    font-size: 14px;
+  }
+  #arch3 .engineering table {
+    table-layout: fixed;
+    font-size: 14px;
+  }
+  #arch3 .engineering .row {
+    min-width: 0;
+  }
+  #arch3 .compact-diagram {
+    display: none;
+  }
+  #arch3 .atlas .label {
+    fill: var(--muted);
+  }
+  #arch3 .atlas .focus .label {
+    fill: var(--accent);
+  }
+  @media screen and (max-width: 900px) {
+    #arch3 .engineering .atlas {
+      display: none;
+    }
+    #arch3 .compact-diagram {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #arch3 .compact-row {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      background: var(--zone);
+    }
+    #arch3 .compact-row > * {
+      border-radius: 7px;
+      padding: 10px;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    #arch3 .compact-row .focus {
+      background: var(--accent-soft);
+      border-bottom: 2px solid var(--accent);
+    }
+    #arch3 .compact-row .plain {
+      background: var(--box);
+      border-bottom: 2px solid var(--accent);
+    }
+    #arch3 .compact-row span {
+      display: block;
+      font-weight: 400;
+      font-size: 14px;
+    }
+    #arch3 .compact-row .title {
+      font-size: 16px;
+      font-weight: 650;
+    }
+    #arch3 .compact-row .label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+  }
   @media print {
+    #arch3 .print .engineering {
+      break-before: page;
+      display: block;
+    }
+    #arch3 .engineering :is(h2, h3, p, .row) {
+      break-after: avoid;
+      margin-bottom: 10px;
+    }
+    #arch3 .engineering h3 {
+      break-before: page;
+    }
+    #arch3 .atlas {
+      overflow: visible;
+      break-inside: avoid;
+      print-color-adjust: exact;
+    }
+    #arch3 .atlas svg {
+      min-width: 0;
+      max-height: 68vh;
+    }
+    #arch3 .engineering table {
+      font-size: 9pt;
+    }
+    #arch3 .engineering .guide {
+      display: none;
+    }
     #arch3 {
       padding: 0;
       max-width: none;
@@ -504,10 +672,21 @@
     #arch3 footer button {
       display: none !important;
     }
-    #arch3, #arch3 p {font-size: 10pt}
-    #arch3 table {font-size: 9pt; table-layout:fixed}
-    #arch3 :is(th,td) {padding:6px 8px 6px 0}
-    #arch3 small, #arch3 th {font-size: 8.5pt}
+    #arch3,
+    #arch3 p {
+      font-size: 10pt;
+    }
+    #arch3 table {
+      font-size: 9pt;
+      table-layout: fixed;
+    }
+    #arch3 :is(th, td) {
+      padding: 6px 8px 6px 0;
+    }
+    #arch3 small,
+    #arch3 th {
+      font-size: 8.5pt;
+    }
     #arch3 .print {
       display: block;
     }
@@ -745,7 +924,7 @@
           T(n.name) +
           '"><title>' +
           T(n.detail) +
-          '</title><rect class="zone" x="-150" y="-77" width="300" height="154" rx="14"/><rect class="box" x="-136" y="-41" width="272" height="104" rx="9"/><rect class="tile" x="89" y="-60" width="34" height="34" rx="7"/><use x="93" y="-56" width="26" height="26" href="#' +
+          '</title><rect class="zone" x="-150" y="-77" width="300" height="154" rx="14"/><rect class="box" x="-136" y="-41" width="272" height="104" rx="9"/><line class="rule" x1="-122" y1="55" x2="122" y2="55"/><rect class="tile" x="89" y="-60" width="34" height="34" rx="7"/><use x="93" y="-56" width="26" height="26" href="#' +
           (n.icon || "g-server") +
           '"/>' +
           name +
@@ -1302,6 +1481,237 @@
       $("#compare").innerHTML = compareCosts();
       cells.forEach((row, i) => (row.cells[3].innerHTML = rows[i][3]));
     }
+    const disciplines = {
+      infra: "Infrastructure",
+      data: "Data",
+      flows: "Functional flows",
+      release: "Deployment",
+    };
+    const choices = { infra: 0, data: 0, flows: 0, release: 0 };
+    const groups = Object.fromEntries(
+      Object.keys(disciplines).map((k) => [k, bundle.pages.filter((p) => p.kind === k)]),
+    );
+    function atlas(p, printing) {
+      const boxes = new Map(p.boxes.map((b) => [b.key, b]));
+      const uid = (printing ? "printed" : "screen") + p.id;
+      const markers = ["wireline", "sequence"]
+        .map(
+          (cl, i) =>
+            '<marker id="' +
+            uid +
+            cl +
+            '" orient="auto-start-reverse" refX="9" refY="5" markerWidth="7" markerHeight="7" viewBox="0 0 10 10"><path fill="var(--' +
+            (i ? "accent" : "ink") +
+            ')" d="M0 0L10 5L0 10Z"/></marker>',
+        )
+        .join("");
+      const lines = p.links
+        .map((l) => {
+          const a = boxes.get(l.start),
+            b = boxes.get(l.end);
+          const coords = l.across
+            ? [a.x + a.w, a.y + a.h / 2, b.x, b.y + b.h / 2]
+            : [a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, b.y];
+          const cl = l.across ? "wireline" : "sequence";
+          if (l.direction) coords[1] = coords[3];
+          const marker = "url(#" + uid + cl + ")";
+          const start = l.direction === "both" || l.direction === "in" ? marker : "none";
+          const end = l.direction === "in" ? "none" : marker;
+          return (
+            '<line class="' +
+            cl +
+            '" x1="' +
+            coords[0] +
+            '" y1="' +
+            coords[1] +
+            '" x2="' +
+            coords[2] +
+            '" y2="' +
+            coords[3] +
+            '" marker-start="' +
+            start +
+            '" marker-end="' +
+            end +
+            '"/>'
+          );
+        })
+        .join("");
+      const shapes = p.boxes
+        .map((b) => {
+          const act =
+            b.ref && !printing
+              ? ' tabindex="0" role="button" data-act="focus" data-key="' + E(b.ref) + '"'
+              : "";
+          const icon = b.icon
+            ? '<use href="#' + E(b.icon) + '" x="' + (b.w - 46) + '" y="10" width="30" height="30"/>'
+            : "";
+          const text = b.lines
+            .map(
+              (line) =>
+                '<text x="16" y="' +
+                (line.y + line.size) +
+                '" class="' +
+                line.role +
+                '" font-size="' +
+                line.size +
+                '">' +
+                E(line.text) +
+                "</text>",
+            )
+            .join("");
+          const rule =
+            b.style === "shade"
+              ? ""
+              : '<line class="rule" x1="16" x2="' +
+                (b.w - 16) +
+                '" y1="' +
+                (b.h - 6) +
+                '" y2="' +
+                (b.h - 6) +
+                '"/>';
+          return (
+            '<g class="' +
+            b.style +
+            '" transform="translate(' +
+            b.x +
+            " " +
+            b.y +
+            ')"' +
+            act +
+            '><rect class="frame" width="' +
+            b.w +
+            '" height="' +
+            b.h +
+            '" rx="10"/>' +
+            text +
+            rule +
+            icon +
+            "</g>"
+          );
+        })
+        .join("");
+      return (
+        '<div class="atlas" role="region" tabindex="0" aria-label="' +
+        T(p.name) +
+        '"><svg role="group" aria-label="' +
+        T(p.name) +
+        '" viewBox="0 0 1200 ' +
+        p.height +
+        '"><defs>' +
+        markers +
+        "</defs>" +
+        shapes +
+        lines +
+        "</svg></div>"
+      );
+    }
+    function compactDiagram(p) {
+      const lines = (b) =>
+        b.content.map(([role, value]) => '<span class="' + role + '">' + T(value) + "</span>").join("");
+      const card = (b) => {
+        const body = lines(b);
+        return b.ref
+          ? '<button type="button" class="' +
+              b.style +
+              '" data-act="focus" data-key="' +
+              E(b.ref) +
+              '">' +
+              body +
+              "</button>"
+          : '<div class="' + b.style + '">' + body + "</div>";
+      };
+      const rows = new Map();
+      for (const b of p.boxes) {
+        if (b.parent) continue;
+        if (!rows.has(b.y)) rows.set(b.y, []);
+        rows.get(b.y).push(b);
+      }
+      return (
+        '<div class="compact-diagram">' +
+        [...rows.values()]
+          .map(
+            (row) =>
+              '<div class="compact-row">' +
+              row
+                .map(
+                  (b) =>
+                    card(b) +
+                    p.boxes
+                      .filter((x) => x.parent === b.key)
+                      .map(card)
+                      .join(""),
+                )
+                .join("") +
+              "</div>",
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    function printAtlas(p) {
+      if (p.id === "_infra_topology") return atlas(p, true);
+      // Keep a deployment boundary or step together and split only between rows.
+      const top = p.boxes.filter((b) => !b.parent);
+      const rows = [...new Set(top.map((b) => b.y))];
+      const chunks = [];
+      let start = rows[0];
+      for (const y of rows) {
+        const end = Math.max(...top.filter((b) => b.y === y).map((b) => b.y + b.h));
+        if (end - start > 1150 && y > start) {
+          chunks.push([start, y]);
+          start = y;
+        }
+      }
+      chunks.push([start, p.height]);
+      return chunks
+        .map(([from, to], i) => {
+          const boxes = p.boxes
+            .filter((b) => b.y >= from && b.y < to)
+            .map((b) => ({ ...b, y: b.y - from + 16 }));
+          const keys = new Set(boxes.map((b) => b.key));
+          const links = p.links.filter((l) => keys.has(l.start) && keys.has(l.end));
+          const piece = {
+            ...p,
+            id: p.id + "_" + i,
+            boxes,
+            links,
+            height: Math.max(...boxes.map((b) => b.y + b.h)) + 14,
+          };
+          return (i ? "<h3>" + T(p.name) + " · " + (i + 1) + "</h3>" : "") + atlas(piece, true);
+        })
+        .join("");
+    }
+    function engineering(p, printing = false) {
+      const all = groups[p.kind];
+      const guide = {
+        flows:
+          "Follow the numbered actions in order. Each action includes its check and alternate path. Select a step to inspect its connection.",
+        release:
+          "Read down for stage order. Each row lists the entry checks, action and recovery. An unknown decision has no verified approval record.",
+        infra:
+          p.id === "_infra_placement"
+            ? "Select a component to see its callers and dependencies."
+            : "Match each connection number to its transport, caller and destination below.",
+        data: "Select a store for its identity, service tier and connections.",
+      };
+      return (
+        '<section class="stack engineering"><div class="row spread"><h2>' +
+        T(p.name) +
+        "</h2>" +
+        (!printing && all.length > 1 ? opt("chapter", disciplines[p.kind], all, choices[p.kind]) : "") +
+        "</div><p>" +
+        T(p.note) +
+        '</p><p class="guide">' +
+        T(guide[p.kind]) +
+        "</p>" +
+        (printing ? printAtlas(p) : atlas(p, false) + compactDiagram(p)) +
+        table(
+          p.heads,
+          p.rows.map((r) => r.map(T)),
+        ) +
+        "</section>"
+      );
+    }
     function printAll() {
       const figures = m.views.map(
         (v, i) =>
@@ -1315,6 +1725,7 @@
       );
       $(".print").innerHTML =
         figures[0] +
+        bundle.pages.map((p) => engineering(p, true)).join("") +
         (m.edges.length ? "<h2>" + T("What each connection carries") + "</h2>" + ledger(true) : "") +
         figures.slice(1).join("") +
         printRuns() +
@@ -1338,6 +1749,7 @@
     window.addEventListener("afterprint", () => $(".print").replaceChildren());
     const tabs = {
       system: "Architecture",
+      ...Object.fromEntries(Object.entries(disciplines).filter(([k]) => groups[k].length)),
       links: "Connections",
       ...(m.scenarios?.length ? { replay: "Playback" } : {}),
       ...(costs.length ? { cost: "Costs" } : {}),
@@ -1364,15 +1776,16 @@
         .map(([k, v]) => button("tab", v, 'data-page="' + k + '" ' + pressed(k === section)))
         .join("");
       $("#exports").innerHTML = button("download", "Download draw.io") + button("print", "Print all");
-      $("#panel").innerHTML = { system, links: () => ledger(), replay: playback, cost: calculator, review }[
-        section
-      ]();
+      $("#panel").innerHTML = groups[section]
+        ? engineering(groups[section][choices[section]])
+        : { system, links: () => ledger(), replay: playback, cost: calculator, review }[section]();
       if (section === "replay") paint();
       if (section === "system") mark([focus]);
     }
     function inspect(key) {
       pause();
       if (
+        groups[section] ||
         section === "links" ||
         (section === "system" &&
           !Object.hasOwn(bundle.layout[vi].nodes, key) &&
@@ -1397,9 +1810,9 @@
         $("#inspect").scrollIntoView({ block: "nearest" });
     }
     root.addEventListener("keydown", (e) => {
-      if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-focus]")) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-focus],g[data-key]")) {
         e.preventDefault();
-        inspect(e.target.dataset.focus);
+        inspect(e.target.dataset.focus || e.target.dataset.key);
       }
     });
     root.addEventListener("click", (e) => {
@@ -1470,6 +1883,9 @@
     root.addEventListener("change", (e) => {
       const v = +e.target.value;
       switch (e.target.id) {
+        case "chapter":
+          choices[section] = v;
+          break;
         case "view":
           vi = v;
           focus = null;

@@ -11,11 +11,12 @@ import re
 import sys
 from pathlib import Path
 
+import engineering
 import svgkit
 from drawio_export import H, W, drawio
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 KINDS = ("platform", "ocr", "model", "embeddings", "ranking", "training", "other")
 STATES = ("proposed", "code", "observed", "unverified", "example")
 
@@ -93,7 +94,7 @@ def validate(m):
     for key in ["language", "altLang", "alternate", "lang", "note"]:
         if key in m:
             strings(m, key)
-    require(m.get("accent", "orange") in svgkit.ACCENTS, "invalid accent")
+    require(m.get("accent", "blue") in svgkit.ACCENTS, "invalid accent")
     for k in ("rules", "changes"):
         require(isinstance(m.get(k, []), list), k + " must be a list")
     require(
@@ -246,6 +247,7 @@ def validate(m):
                     math.isfinite(row["qty"] / row["per"] * row["rate"]),
                     "cost overflow",
                 )
+    engineering.validate_engineering(m, nodes, edges, records, strings, require)
     return m
 
 
@@ -450,14 +452,15 @@ def serialize(o):
 def render(m):
     validate(m)
     layouts = [layout(v, {e["id"]: e for e in m["edges"]}) for v in m["views"]]
-    xml = drawio(m, layouts)
+    pages = engineering.pages(m)
+    xml = drawio(m, layouts, pages)
     icons = svgkit.sprite({n.get("icon", "g-server") for n in m["nodes"]})
     tpl = (ROOT / "template.html").read_text()
     css = (
         tpl.split("<style>")[1]
         .split("</style>")[0]
         .split("/* Page */")[0]
-        .replace(':root[data-accent="' + m.get("accent", "orange") + '"]', ":root")
+        .replace(':root[data-accent="' + m.get("accent", "blue") + '"]', ":root")
     )
     frag = (ROOT / "assets/reader.html").read_text()
     for token in ("/* palette */", "<!-- symbols -->", "/* model */null"):
@@ -467,7 +470,15 @@ def render(m):
         .replace("<!-- symbols -->", icons)
         .replace(
             "/* model */null",
-            serialize({"data": m, "layout": layouts, "drawio": xml, "engine": VERSION}),
+            serialize(
+                {
+                    "data": m,
+                    "pages": pages,
+                    "layout": layouts,
+                    "drawio": xml,
+                    "engine": VERSION,
+                }
+            ),
         )
     )
     page = (
