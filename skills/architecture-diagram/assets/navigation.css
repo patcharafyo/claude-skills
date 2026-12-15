@@ -1,7 +1,7 @@
 /* Keep navigation independent of diagram coordinates and printable sheets. */
 @media screen {
   #arch3 {
-    --rail-width: 226px;
+    --rail-width: 238px;
     --gutter: clamp(14px, 1.5vw, 28px);
     --dim: color-mix(in srgb, var(--line) 52%, var(--box));
     --divider: 1px solid var(--dim);
@@ -24,7 +24,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  #arch3 :is(#rail, #nav-actions, #mobile-find, .view-tools, .quick-head) button {
+  #arch3 :is(#rail, #nav-actions, #mobile-find, #reading, .view-tools, .quick-head) button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -41,7 +41,7 @@
     background: transparent;
     border-radius: 7px;
   }
-  #arch3 :is(#rail, #nav-actions, #mobile-find, .view-tools, .quick-head) button:enabled:hover {
+  #arch3 :is(#rail, #nav-actions, #mobile-find, #reading, .view-tools, .quick-head) button:enabled:hover {
     color: var(--ink);
     background: color-mix(in srgb, var(--muted) 10%, transparent);
   }
@@ -67,44 +67,43 @@
   #arch3 .nav-document,
   #arch3 #nav-actions,
   #arch3 .view-bar,
-  #arch3 .view-step,
+  #arch3 #reading,
   #arch3 .view-tools {
     display: flex;
     align-items: center;
   }
   #arch3 #rail-top {
-    height: 56px;
     flex: none;
-    padding-inline: 5px;
+    min-height: 60px;
+    padding: 10px 6px;
     justify-content: space-between;
   }
-  #arch3 .nav-brand {
-    gap: 9px;
+  #arch3 #rail-top button.nav-brand {
+    min-width: 0;
+    padding: 4px 3px;
+    text-align: left;
+    color: var(--ink);
+  }
+  #arch3 #rail-top button.nav-brand:hover {
+    color: var(--accent);
+    background: transparent;
   }
   #arch3 .nav-brand strong {
+    font: 600 19px/1.15 "Avenir Next", system-ui, sans-serif;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  #arch3 .nav-brand .initials {
+    display: none;
+  }
+  #arch3.nav-small .nav-brand .initials {
+    display: block;
+    font-weight: 750;
     font-size: 15px;
-    letter-spacing: -0.025em;
+    color: var(--accent);
   }
-  #arch3 .nav-brand > span {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--accent);
-    color: var(--page);
-  }
-  #arch3 .nav-brand .nav-icon {
-    width: 21px;
-    height: 21px;
-  }
-  #arch3 .nav-brand small {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 1px 5px;
-    border: var(--divider);
-    border-radius: 5px;
-  }
+  #arch3 .print-title,
   #arch3 #nav-shade,
   #arch3 #rail #nav-close,
   #arch3 #mobile-find,
@@ -206,7 +205,7 @@
   #arch3 #diagram-list {
     position: relative;
     border-left: var(--divider);
-    margin: 5px 0 8px 18px;
+    margin: 5px 0 8px 14px;
     max-height: min(240px, 32dvh);
     overflow-y: auto;
     scrollbar-width: thin;
@@ -218,19 +217,23 @@
     justify-content: start;
     padding: 5px 6px;
     font-size: 12.5px;
-    gap: 7px;
+    gap: 8px;
   }
   #arch3 #diagram-list button small {
     flex: none;
     white-space: nowrap;
-    font-size: 11px;
-    color: inherit;
+    font: 500 11px/1.4 ui-monospace, monospace;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
   #arch3 #diagram-list button[aria-current] {
     color: var(--accent);
     font-weight: 650;
-    background: var(--accent-soft);
+    background: var(--box);
+    box-shadow: inset 0 0 0 1px var(--dim);
+  }
+  #arch3 #diagram-list button[aria-current] small {
+    color: inherit;
   }
   #arch3 #diagram-list button:focus-visible {
     outline-offset: -2px;
@@ -306,7 +309,7 @@
     gap: 1px;
     flex: none;
   }
-  #arch3 #nav-actions button:disabled {
+  #arch3 :is(#nav-actions, #reading) button:disabled {
     opacity: 0.35;
   }
   #arch3 #nav-toggle {
@@ -373,31 +376,45 @@
     width: 15px;
     height: 15px;
   }
-  #arch3 .view-bar {
-    gap: 8px;
-    justify-content: space-between;
-    flex-wrap: wrap;
+  #arch3 #reading {
+    min-width: 0;
+    max-width: 40%;
+    gap: 3px;
+    margin-right: auto;
+  }
+  #arch3 .nav-document:has(+ #reading:not([hidden])) {
+    margin-right: 0;
   }
   #arch3 .view-pick {
     position: relative;
-    min-width: 0;
-  }
-  #arch3 .view-pick h2 {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
+    min-width: 0;
+    padding: 6px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  #arch3 #reading-count {
+    font: 550 12px/1.5 ui-monospace, monospace;
+    white-space: nowrap;
+    color: var(--accent);
+  }
+  #arch3 #reading-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   #arch3 .view-pick .nav-icon {
     color: var(--muted);
-    width: 16px;
+    width: 14px;
   }
-  #arch3 .view-pick:hover h2 {
+  #arch3 .view-pick:hover {
     color: var(--accent);
   }
   #arch3 .view-pick:focus-within {
     outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-radius: 3px;
+    border-radius: 6px;
   }
   #arch3 .view-pick #view {
     position: absolute;
@@ -406,16 +423,83 @@
     height: 100%;
     min-height: 0;
     opacity: 0;
+    cursor: pointer;
+  }
+  #arch3 .diagram {
+    scroll-margin-top: 70px;
+    margin: 0;
+    padding-bottom: 22px;
+  }
+  #arch3 .diagram + .diagram,
+  #arch3 .book-rules {
+    padding-top: 21px;
+    border-top: var(--divider);
+  }
+  #arch3 .view-bar {
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  #arch3.system-mode #panel .view-bar h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font: 600 clamp(21px, 1.75vw, 30px)/1.25 "Avenir Next", system-ui, sans-serif;
+    letter-spacing: -0.035em;
+  }
+  #arch3 .sheet-no {
+    color: var(--accent);
+    font: 600 0.74em/1 ui-monospace, monospace;
+    letter-spacing: -0.05em;
   }
   #arch3 .view-tools {
-    gap: 7px;
-  }
-  #arch3 .view-step {
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 550;
-    font-variant-numeric: tabular-nums;
+    flex: none;
     gap: 4px;
+  }
+  #arch3 .diagram .map {
+    border: var(--divider);
+    border-radius: 11px;
+    background-size: 16px 16px;
+  }
+  #arch3 .sheet-note {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  #arch3 .sheet-links {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  #arch3 .sheet-links summary {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #arch3 .sheet-links summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(-45deg);
+    margin-left: 3px;
+  }
+  #arch3 .sheet-links[open] summary::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+  #arch3 .sheet-links summary::-webkit-details-marker {
+    display: none;
+  }
+  #arch3 .sheet-links table {
+    table-layout: fixed;
+  }
+  #arch3 .sheet-links th:nth-child(3) {
+    width: 36%;
   }
   #arch3.system-mode #inspect:empty {
     display: none;
@@ -610,16 +694,22 @@
     display: none;
   }
   #arch3.system-mode #panel .view-bar h2 {
-    font-size: 19px;
+    font-size: 18px;
+    gap: 7px;
   }
-  #arch3 .view-bar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
+  #arch3 .sheet-note {
+    font-size: 13px;
   }
-  #arch3 .view-tools {
-    width: 100%;
-    justify-content: space-between;
+  #arch3 #reading {
+    max-width: none;
+    flex: none;
+  }
+  #arch3 #reading button, #arch3 #reading-title {
+    display: none;
+  }
+  #arch3 .view-pick {
+    padding-inline: 0;
+    gap: 4px;
   }
   #arch3.system-mode #inspect:not(:empty) {
     right: 10px;
@@ -629,16 +719,11 @@
   }
 }
 @media print {
-  #arch3 :is(#rail, #nav-shade, #nav-actions, #mobile-find, #section-name, #quick-find) {
+  #arch3 :is(#rail, #nav-shade, #nav-actions, #mobile-find, #section-name, #reading, #quick-find) {
     display: none !important;
   }
 }
 @media screen {
-  #arch3 #rail-top button.nav-brand {
-    min-width: 0;
-    padding: 0;
-    color: var(--ink);
-  }
   #arch3 #nav-history {
     display: flex;
     align-items: center;
@@ -663,9 +748,6 @@
   #arch3 #panel .view-tools button.mobile {
     display: none;
   }
-  #arch3 #panel .view-step svg {
-    width: 16px;
-  }
   #arch3 #panel .view-tools > button svg {
     width: 15px;
     height: 15px;
@@ -684,36 +766,6 @@
   #arch3 #panel .view-tools button.mobile {
     display: flex;
   }
-  #arch3.system-mode #panel .mobile button[data-focus] {
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    gap: 1px 9px;
-    align-items: center;
-    padding: 8px 4px;
-    border: 0;
-    border-bottom: var(--divider);
-    border-radius: 0;
-    font-size: 13.5px;
-    line-height: 1.4;
-    margin: 0;
-    min-height: 44px;
-  }
-  #arch3.system-mode .mobile .mobile-no {
-    grid-row: 1/3;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--page);
-    font-size: 12px;
-    width: 24px;
-    height: 24px;
-    pointer-events: none;
-  }
-  #arch3.system-mode #panel .mobile button small {
-    font-size: 12.5px;
-    font-weight: 450;
-  }
   #arch3 #rail-nav [data-page],
   #arch3 #exports button {
     min-height: 40px;
@@ -724,8 +776,19 @@
     display: none;
   }
 }
-@media screen and (max-width: 330px) {
-  #arch3 #rail-top small {
-    display: none;
+@media screen and (min-width: 900px) {
+  #arch3:not(.nav-small) #title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  #arch3:not(.nav-small) #section-name {
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  #arch3:not(.nav-small) #section-name::before {
+    content: none;
   }
 }

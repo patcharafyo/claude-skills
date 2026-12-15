@@ -3,7 +3,6 @@ const navigation = (() => {
   const phone = matchMedia("(max-width: 899px)");
   const narrow = matchMedia("(max-width: 1199px)");
   const glyphs = {
-    brand: "M5 4h6v6H5z M14 14h6v6h-6z M4 15h5v5H4z M11 7h6v7 M7 10v5",
     rail: "M3 4h18v16H3z M9 4v16 M5.7 8h.6 M5.7 11h.6 M5.7 14h.6",
     menu: "M3 6h18 M3 12h18 M3 18h18",
     close: "M6 6l12 12 M18 6L6 18",
@@ -57,7 +56,8 @@ const navigation = (() => {
     ["Review", ["replay", "results", "cost", "review"]],
   ];
   const counts = { system: m.views.length, links: m.edges.length, replay: m.scenarios?.length };
-  const labels = { ...pages, system: "System map" };
+  const appName = m.appName || m.title;
+  const sheet = (i) => $('[data-sheet="' + i + '"]');
   const rail = $("#rail"),
     main = $("#reader-body"),
     dlg = $("#quick-find"),
@@ -67,7 +67,7 @@ const navigation = (() => {
     forward = [];
   let compact = null,
     drawer = false,
-    list = false,
+    list = true,
     previous = null,
     results = [],
     cursor = 0,
@@ -87,10 +87,10 @@ const navigation = (() => {
     si,
     ci,
     focus,
+    focusSheet,
     clock,
     expanded,
-    zoom,
-    fitScreen,
+    open: $$("details.sheet-links[open]").map((el) => el.closest("[data-sheet]").dataset.sheet),
     gx: explorer.state(),
     pick: picked[section],
     chapter: choices[section],
@@ -121,7 +121,7 @@ const navigation = (() => {
     if (!stack.length) return;
     opp.push(stamp());
     const old = stack.pop();
-    ({ section, vi, si, ci, focus, clock, expanded, zoom, fitScreen } = old);
+    ({ section, vi, si, ci, focus, focusSheet, clock, expanded } = old);
     explorer.restore(old.gx);
     if (old.pick) picked[section] = old.pick;
     if (old.chapter != null) choices[section] = old.chapter;
@@ -130,47 +130,31 @@ const navigation = (() => {
     restoring = true;
     render();
     restoring = false;
+    for (const i of old.open) sheet(i).querySelector("details").open = true;
     window.scrollBy(0, root.getBoundingClientRect().top + old.y);
   }
   function update() {
     const k = key(),
       active = current();
     const changed = previous && previous.key !== k;
-    if (changed && section !== "system" && list) {
-      list = false;
-      layout();
-    }
+    syncList();
     if (changed && !restoring) {
       back.push(previous.data);
       if (back.length > 50) back.shift();
       forward.length = 0;
-      toTop();
+      if (section !== "system") toTop();
     }
     previous = { key: k, data: stamp() };
     $("[data-act=nav-back]").disabled = !back.length;
     $("[data-act=nav-forward]").disabled = !forward.length;
-    $("#section-name").textContent = labels[active];
+    $("#section-name").textContent = pages[active];
+    $("#reading").hidden = section !== "system" || m.views.length < 2;
+    if (section === "system") displayPosition();
     for (const el of $$("#rail [data-page]")) {
       const on = el.dataset.page === active;
       el.setAttribute("aria-pressed", String(on));
       if (on) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
-    }
-    for (const el of $$("#diagram-list button")) {
-      const on = section === "system" && Number(el.dataset.view) === vi;
-      if (on) el.setAttribute("aria-current", "location");
-      else el.removeAttribute("aria-current");
-    }
-    if (list && section === "system" && !small()) {
-      const li = $("#diagram-list [aria-current]");
-      if (li) {
-        const container = $("#diagram-list");
-        if (
-          li.offsetTop < container.scrollTop ||
-          li.offsetTop + li.offsetHeight > container.scrollTop + container.clientHeight
-        )
-          container.scrollTop = Math.max(0, li.offsetTop - container.clientHeight / 2);
-      }
     }
     if (changed && !drawer) {
       const activeRow = $("#rail [aria-current=page]"),
@@ -182,6 +166,50 @@ const navigation = (() => {
       }
     }
     if (changed && phone.matches && drawer) toggle(false);
+  }
+  function syncList() {
+    const show = list && section === "system" && !small();
+    if ($("#diagram-list")) $("#diagram-list").hidden = !show;
+    $("#diagram-fold")?.setAttribute("aria-expanded", String(show));
+  }
+  function displayPosition() {
+    if (!$("#view")) return;
+    $("#view").value = vi;
+    $("#reading-count").textContent = (vi + 1) + " / " + m.views.length;
+    $("#reading-title").textContent = m.views[vi].name;
+    $("[data-act=nav-prev]").disabled = vi === 0;
+    $("[data-act=nav-next]").disabled = vi === m.views.length - 1;
+    const index = $("#diagram-list");
+    index.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    const item = index.children[vi];
+    item.setAttribute("aria-current", "location");
+    if (!index.hidden && (item.offsetTop < index.scrollTop ||
+        item.offsetTop + item.offsetHeight > index.scrollTop + index.clientHeight)) {
+      index.scrollTop = Math.max(0, item.offsetTop - index.clientHeight / 2);
+    }
+  }
+  // Scrolling updates the index without replacing the SVGs or recording a visit
+  // for every figure passed on the way to a destination.
+  let pending = 0;
+  function followScroll() {
+    if (pending || section !== "system" || m.views.length < 2) return;
+    pending = requestAnimationFrame(() => {
+      pending = 0;
+      if (section !== "system") return;
+      let i = 0;
+      const line = $("#appbar").getBoundingClientRect().bottom + Math.min(160, innerHeight * 0.2);
+      for (const el of $$("#panel [data-sheet]")) {
+        if (el.getBoundingClientRect().top > line) break;
+        i = Number(el.dataset.sheet);
+      }
+      if (root.getBoundingClientRect().bottom <= innerHeight + 1 && lastScroll() > 0) {
+        i = m.views.length - 1;
+      }
+      if (i === vi) return;
+      vi = i;
+      displayPosition();
+      previous = { key: key(), data: stamp() };
+    });
   }
   function layout() {
     const mobile = phone.matches;
@@ -195,8 +223,7 @@ const navigation = (() => {
     trigger.title = label;
     trigger.setAttribute("aria-label", label);
     trigger.setAttribute("aria-expanded", String(mobile ? drawer : !small()));
-    if ($("#diagram-list")) $("#diagram-list").hidden = !list || small();
-    $("#diagram-fold")?.setAttribute("aria-expanded", String(list && !small()));
+    syncList();
     const trail = $("#nav-history");
     const target = mobile ? $("#rail-top") : $("#nav-actions");
     if (trail.parentElement !== target) {
@@ -212,18 +239,29 @@ const navigation = (() => {
       if (drawer) update();
       (drawer ? $("#nav-close") : $("#nav-toggle")).focus({ preventScroll: true });
     } else {
+      const currentSheet = sheet(vi);
+      const before = currentSheet?.getBoundingClientRect().top;
       compact = value === undefined ? !small() : !value;
       layout();
+      if (currentSheet) window.scrollBy(0, currentSheet.getBoundingClientRect().top - before);
       update();
     }
   }
   function scene(n) {
     if (!m.views[n]) return;
+    const mounted = section === "system";
     vi = n;
     focus = null;
     section = "system";
-    expanded = false;
-    render();
+    if (mounted) {
+      mark([]);
+      $("#inspect").replaceChildren();
+      update();
+    } else render();
+    if (drawer) toggle(false);
+    if (n === 0) toTop();
+    else sheet(n).scrollIntoView({ block: "start" });
+    sheet(n).querySelector("h2").focus({ preventScroll: true });
   }
   function go(page) {
     if (!Object.hasOwn(pages, page)) return;
@@ -243,57 +281,25 @@ const navigation = (() => {
         si = explorer.state().caseNo;
         clock = 0;
       }
-      if (page === "system") focus = null;
       section = page;
       detailed.delete(section);
     }
     expanded = false;
     render();
   }
-  function toolbar(v) {
-    const n = m.views.length;
-    const heading =
-      n > 1
-        ? '<div class="view-pick"><h2>' +
-          E(v.name) +
-          icon("down") +
-          "</h2>" +
-          opt("view", "View", m.views, vi) +
-          "</div>"
-        : "<h2>" + E(v.name) + "</h2>";
-    const stepper =
-      n > 1
-        ? '<div class="view-step">' +
-          btn("nav-prev", "left", "Previous diagram", vi ? "" : "disabled") +
-          "<span>" +
-          (vi + 1) +
-          " / " +
-          n +
-          "</span>" +
-          btn("nav-next", "right", "Next diagram", vi === n - 1 ? "disabled" : "") +
-          "</div>"
-        : "";
-    const fit = fitScreen ? "Fit width" : "Fit screen";
+  function toolbar(v, i) {
+    const size = sizes.get(i);
+    const fit = size === "fit-screen" ? "Fit width" : "Fit screen";
+    const enlarge = size === "expand" ? "Fit diagram" : "Enlarge";
     return (
-      '<div class="view-bar">' +
-      heading +
-      '<div class="view-tools">' +
-      stepper +
-      btn(
-        "fit-screen",
-        fitScreen ? "width" : "expand",
-        fit,
-        'class="wide" ' + pressed(fitScreen),
-        "<span>" + fit + "</span>",
-      ) +
-      btn(
-        "expand",
-        expanded ? "width" : "expand",
-        expanded ? "Fit diagram" : "Enlarge diagram",
-        'class="mobile" ' + pressed(expanded),
-        "<span>" + (expanded ? "Fit diagram" : "Enlarge diagram") + "</span>",
-      ) +
-      button("zoom", zoom ? "Fit width" : "Actual size", 'class="wide" ' + pressed(zoom)) +
+      '<div class="view-bar"><h2 id="heading-' + i + '" tabindex="-1">' +
+      (m.views.length > 1 ? '<span class="sheet-no">' + String(i + 1).padStart(2, "0") + '</span>' : "") +
+      E(v.name) + '</h2><div class="view-tools">' +
+      btn("fit-screen", size === "fit-screen" ? "width" : "expand", fit,
+          'class="wide" ' + pressed(size === "fit-screen"), "<span>" + fit + "</span>") +
+      btn("expand", size === "expand" ? "width" : "expand", enlarge,
+          'class="mobile" ' + pressed(size === "expand"), "<span>" + enlarge + "</span>") +
+      button("zoom", size === "zoom" ? "Fit width" : "Actual size", 'class="wide" ' + pressed(size === "zoom")) +
       "</div></div>"
     );
   }
@@ -392,8 +398,9 @@ const navigation = (() => {
     if (!item) return;
     dlg.close();
     const { type, n } = item;
+    if (type === "Section" && n === "system") return scene(0);
     if (type === "Section") go(n);
-    else if (type === "Diagram") scene(n);
+    else if (type === "Diagram") return scene(n);
     else if (type === "Scenario") {
       si = n;
       clock = 0;
@@ -429,44 +436,51 @@ const navigation = (() => {
         restore(forward, back);
         return;
       case "nav-fold":
+        if (section !== "system") {
+          list = true;
+          return scene(vi);
+        }
         list = !list;
         layout();
         update();
         return;
       case "nav-prev":
-        scene(vi - 1);
-        break;
+        return scene(vi - 1);
       case "nav-next":
-        scene(vi + 1);
-        break;
+        return scene(vi + 1);
       case "nav-scene":
-        scene(+d.view);
-        break;
+        return scene(+d.view);
       case "nav-go":
+        if (d.page === "system") return scene(0);
         go(d.page);
         break;
       case "nav-dismiss":
         focus = null;
         mark([]);
-        for (const b of $$("[data-act=focus][aria-pressed]")) b.setAttribute("aria-pressed", "false");
         $("#inspect").innerHTML = "";
-        $(".map")?.focus({ preventScroll: true });
+        sheet(focusSheet)?.querySelector(".map").focus({ preventScroll: true });
         return;
     }
     if (drawer) toggle(false);
     if (phone.matches) $("#panel").focus({ preventScroll: true });
-    if (d.act === "nav-next" || d.act === "nav-prev") {
-      const button = $('[data-act="' + d.act + '"]');
-      (button?.disabled ? $("#view") : button)?.focus({ preventScroll: true });
-    }
     toTop();
   }
   function init() {
+    const initials = appName.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("");
     $("#rail-top").innerHTML =
-      '<button type="button" class="nav-brand" data-act="nav-scene" data-view="0" title="Open the first diagram" aria-label="Open the first diagram"><span>' +
-      icon("brand") +
-      '</span><strong class="nav-label">Architecture</strong><small class="nav-label">v4.1</small></button>' +
+      '<button type="button" class="nav-brand" data-act="nav-scene" data-view="0" title="' + E(appName) +
+      '" aria-label="' + E(appName) + ' · First diagram"><strong class="nav-label">' + E(appName) +
+      '</strong><span class="initials" aria-hidden="true">' + E(initials.toUpperCase()) + '</span></button>' +
       btn("nav-close", "close", "Close navigation", 'id="nav-close"');
+    if (m.views.length > 1) {
+      $("#reading").innerHTML =
+        btn("nav-prev", "left", "Previous diagram") +
+        '<div class="view-pick"><span id="reading-count"></span><span id="reading-title"></span>' +
+        icon("down") + opt("view", "Jump to diagram", m.views, vi) + "</div>" +
+        btn("nav-next", "right", "Next diagram");
+      window.addEventListener("scroll", followScroll, { passive: true });
+      window.addEventListener("resize", followScroll);
+    }
     $("#rail-find").innerHTML = btn(
       "nav-search",
       "search",
@@ -619,5 +633,5 @@ const navigation = (() => {
       )
       .join("");
   }
-  return { init, update, action, toolbar, theme };
+  return { init, update, action, toolbar, theme, scene, sheet };
 })();

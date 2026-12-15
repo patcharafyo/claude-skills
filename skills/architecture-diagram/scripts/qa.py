@@ -141,6 +141,14 @@ def exercise_navigation(p, f, m):
     p.set_viewport_size({"width": 1366, "height": 768})
     f.locator(".nav-brand").click()
     active("system")
+    require(f.locator(".nav-brand").inner_text().strip() == m.get("appName", m["title"]),
+            "reader must identify the project")
+    require(f.locator("#panel .diagram .map svg:visible").count() == len(m["views"]),
+            "all architecture diagrams must be mounted together")
+    require(f.evaluate("""() => {
+        const ids = [...document.querySelectorAll("#panel marker")].map(el => el.id);
+        return ids.length === new Set(ids).size;
+    }"""), "diagrams share arrow marker IDs")
     w = f.locator("#panel").bounding_box()["width"]
     act("toggle")
     require(f.locator("#panel").bounding_box()["width"] > w + 100, "sidebar did not collapse")
@@ -149,12 +157,21 @@ def exercise_navigation(p, f, m):
     require(f.locator("#diagram-list button").count() == (len(m["views"]) if len(m["views"]) > 1 else 0),
             "incorrect diagram index")
     if len(m["views"]) > 1:
+        require(f.locator("#diagram-list").is_visible(), "index should start expanded")
+        act("fold")
+        require(not f.locator("#diagram-list").is_visible(), "index failed to fold")
         act("fold")
         require(f.locator("#diagram-list small").evaluate_all(
             "els=>els.every(el=>el.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)"
         ), "wrapped diagram numbers")
         f.locator("#diagram-list button").nth(1).click()
         require(f.locator("#view").input_value() == "1", "diagram index did not open view")
+        require(f.locator("[data-sheet]").nth(1).evaluate(
+            "el => el.getBoundingClientRect().top < innerHeight"), "jump left target off screen")
+        act("toggle")
+        require(f.locator("[data-sheet]").nth(1).evaluate(
+            "el => el.getBoundingClientRect().top < innerHeight"), "sidebar lost the reading position")
+        act("toggle")
         act("back")
         require(f.locator("#view").input_value() == "0", "Back lost initial view")
         act("forward")
@@ -163,6 +180,13 @@ def exercise_navigation(p, f, m):
         require(f.locator("#view").input_value() == "0", "previous diagram failed")
         act("next")
         require(f.locator("#view").input_value() == "1", "next diagram failed")
+        f.locator(".nav-brand").click()
+        last = len(m["views"]) - 1
+        f.locator("[data-sheet]").last.evaluate("el=>el.scrollIntoView()")
+        if f.evaluate("window.scrollY > 0"):
+            f.wait_for_function("i=>document.querySelector('#view').value === String(i)", arg=last)
+            require(f.locator('#diagram-list [aria-current]').get_attribute("data-view") == str(last),
+                    "scroll lost the sidebar location")
         f.locator(".nav-brand").click()
     f.locator(".map .node").first.press("Enter")
     require(f.locator("#inspect h3").is_visible(), "inspection panel did not open")
@@ -313,22 +337,26 @@ def exercise(p, f, m, dirpath, embedded):
                 f.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"),
                 "page overflow",
             )
-        if width < 820:
-            click("expand")
+        require(f.locator(".diagram .map svg:visible").count() == len(m["views"]),
+                "continuous reader lost a diagram")
         for i, v in enumerate(m["views"]):
+            figure = f.locator(f'[data-sheet="{i}"]')
             if len(m["views"]) > 1:
                 f.locator("#view").select_option(str(i))
-            require(f.locator(".map svg:visible").count() == 1, "missing visible map")
-            require(f.locator(".map .wire").count() == len(v["edges"]), "missing wires")
-            faults = f.evaluate("""()=>[...document.querySelectorAll('.map .node text,.map .boundary text')].filter(t=>{
+            require(figure.locator(".map svg:visible").count() == 1, "missing visible map")
+            require(figure.locator(".map .wire").count() == len(v["edges"]), "missing wires")
+            if width < 820:
+                figure.locator('[data-act="expand"]').click()
+                require(f.locator(".diagram .map:not(.wide)").count() == 1, "zoom changed another diagram")
+            faults = figure.evaluate("""el=>[...el.querySelectorAll('.map .node text,.map .boundary text')].filter(t=>{
                if(!t.textContent) return false; const b=t.getBBox(), parent=t.parentNode, w=parent.querySelector("rect").getBBox().width;
                const over=t.classList.contains("zone-name") && b.x+b.width+4>parent.querySelector(".zone-meta").getBBox().x && parent.querySelector(".zone-meta").textContent;
                return over || b.x<3 || b.x+b.width>w-3 || b.y<0 || b.y+b.height>parent.querySelector("rect").getBBox().height ||
                (innerWidth>=1400 && parseFloat(getComputedStyle(t).fontSize)*t.getScreenCTM().a<10);
             }).map(t=>t.textContent)""")
             if width == 1440:
-                hits = f.evaluate("""()=>{
-     const root=document.querySelector('.map svg'), items=[...root.querySelectorAll('.boundary text,.node .tile')].filter(t=>t.tagName!='text'||t.textContent);
+                hits = figure.evaluate("""el=>{
+     const root=el.querySelector('.map svg'), items=[...root.querySelectorAll('.boundary text,.node .tile')].filter(t=>t.tagName!='text'||t.textContent);
      let hits=[];
      for(let l of root.querySelectorAll('.wire .link')){
        let pts=Array.from(l.points);
@@ -346,19 +374,24 @@ def exercise(p, f, m, dirpath, embedded):
                 require(not hits, f"wires cross headings or icons in {v['id']}: {hits}")
             require(not faults, f"shorten labels in {v['id']}: {faults}")
             require(
-                f.locator(".map .wire .badge").count() == len(v["edges"]),
+                figure.locator(".map .wire .badge").count() == len(v["edges"]),
                 "numbered circles missing",
             )
             if v["edges"]:
-                require(f.locator(".map .legend").count() == 1, "legend missing")
-            require(
-                f.locator("#panel tbody tr").count() == len(v["edges"]),
-                "inline ledger mismatch",
-            )
-            f.locator(".map .node").first.press("Enter")
+                require(figure.locator(".map .legend").count() == 1, "legend missing")
+                links = figure.locator(".sheet-links")
+                require(not links.locator("table").is_visible(), "connection ledger should start closed")
+                links.locator("summary").click()
+                require(links.locator("tbody tr:visible").count() == len(v["edges"]), "inline ledger mismatch")
+                links.locator("summary").click()
+            node = figure.locator(".map .node").first
+            node.press("Enter")
             require(f.locator("#inspect h3").count(), "node selection failed")
-        if width < 820:
-            click("expand")
+            require(figure.locator(".map .node.on").count() == 1, "selection left its diagram")
+            require(f.locator(".diagram .node.on").count() == 1, "selection leaked to another diagram")
+            node.press("Escape")
+            if width < 820:
+                figure.locator('[data-act="expand"]').click()
     require(
         not f.locator('[data-act="language"]').count()
         and f.locator("#arch3").get_attribute("lang") == "en",

@@ -18,7 +18,7 @@ import svgkit
 from drawio_export import H, W, drawio
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "4.1.0"
+VERSION = "4.2.0"
 KINDS = ("platform", "ocr", "model", "embeddings", "ranking", "training", "other")
 STATES = ("proposed", "code", "observed", "unverified", "example")
 
@@ -93,7 +93,7 @@ def valid_text(x):
 def validate(m):
     valid_text(m)
     strings(m, "title", "summary", "version", "date")
-    for key in ["language", "altLang", "alternate", "lang", "note"]:
+    for key in ["language", "altLang", "alternate", "lang", "note", "appName"]:
         if key in m:
             strings(m, key)
     require(m.get("accent", "blue") in svgkit.ACCENTS, "invalid accent")

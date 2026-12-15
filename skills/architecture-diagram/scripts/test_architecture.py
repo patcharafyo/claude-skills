@@ -54,6 +54,7 @@ class ArchitectureTests(unittest.TestCase):
     def test_escaped_content(self):
         text = '</script><script>throw 1</script> & "'
         self.model["title"] = text
+        self.model["appName"] = text
         self.model["scenarios"][0]["question"] = text
         files = arch.render(self.model)
         for key in ["index.html", "artifact.html"]:
@@ -63,6 +64,8 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_invalid_models(self):
         cases = [
+            ("appName", ""),
+            ("appName", 11),
             ("nodes", 0, "status", "observed"),
             ("nodes", 0, "icon", "invented"),
             ("edges", 0, "from", "nowhere"),

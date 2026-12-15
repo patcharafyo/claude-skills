@@ -758,6 +758,7 @@
     <header id="appbar">
       <div id="nav-actions"></div>
       <div class="nav-document"><h1 id="title"></h1><span id="section-name"></span></div>
+      <div id="reading" hidden></div>
       <div class="meta" id="stamp"></div>
       <div id="mobile-find"></div>
       <div class="row" id="settings"></div>
@@ -798,13 +799,12 @@
         (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
       );
     let mode = "light",
-      zoom = false,
-      fitScreen = false,
       section = "system",
       vi = 0,
       si = 0,
       ci = 0,
       focus = null,
+      focusSheet = 0,
       expanded = false;
     let costs = structuredClone(m.costs || []);
     const T = E;
@@ -851,7 +851,7 @@
     }
     function svg(i, printing = false, explorer = false) {
       const g = bundle.layout[i],
-        prefix = printing ? "print" + i : "active";
+        prefix = printing ? "print" + i : explorer ? "active" : "sheet" + i + "-";
       const action = (k) => (printing ? "" : 'role="button" tabindex="0" data-focus="' + k + '"');
       const width = explorer ? g.width : Math.max(g.width, g.legends.length ? 170 + 190 * g.legends.length : 0);
       const dy = !explorer && g.legends.length ? 48 : 0;
@@ -1017,7 +1017,7 @@
         "</div></div>"
       );
     }
-    function mark(keys) {
+    function mark(keys, sheet) {
       const active = new Set(keys);
       for (const k of keys) {
         if (edges.has(k)) {
@@ -1026,43 +1026,55 @@
         }
         if (nodes.has(k)) for (const e of m.edges) if (e.from === k || e.to === k) active.add(e.id);
       }
-      $$("[data-focus]").forEach((el) => el.classList.toggle("on", active.has(el.dataset.focus)));
+      for (const el of $$("[data-focus]")) {
+        el.classList.toggle("on", (!sheet || sheet.contains(el)) && active.has(el.dataset.focus));
+      }
     }
-    function map(i) {
+    // Keep figure sizing local. Playback has its own independent mobile map.
+    const sizes = new Map();
+    function mapClass(i) {
+      const size = sizes.get(i);
+      return "map" + (size === "expand" ? "" : " wide" + (size ? " " + size : ""));
+    }
+    function figure(v, i) {
+      const details = v.edges.length
+        ? '<details class="sheet-links"><summary>' + v.edges.length +
+          (v.edges.length === 1 ? " connection" : " connections") +
+          "</summary>" + ledger(false, v.edges) + "</details>"
+        : "";
+      return (
+        '<section class="diagram" data-sheet="' + i + '" aria-labelledby="heading-' + i + '">' +
+        navigation.toolbar(v, i) +
+        '<div class="' + mapClass(i) +
+        '" tabindex="0" role="region" aria-label="' + T(v.name) + '">' + svg(i) + "</div>" +
+        (v.note ? '<p class="sheet-note">' + T(v.note) + "</p>" : "") +
+        details + "</section>"
+      );
+    }
+    function resizeFigure(sheet, act) {
+      const i = Number(sheet.dataset.sheet);
+      if (sizes.get(i) === act) sizes.delete(i);
+      else sizes.set(i, act);
+      sheet.querySelector(".map").className = mapClass(i);
+      sheet.querySelector(".view-bar").outerHTML = navigation.toolbar(m.views[i], i);
+      sheet.querySelector('[data-act="' + act + '"]').focus({ preventScroll: true });
+    }
+    function playbackMap(i) {
       const v = m.views[i];
       return (
-        (section === "system" ? "" : '<div class="mobile">' +
-          button("expand", expanded ? "Fit diagram" : "Enlarge diagram") + "</div>") +
-        '<div class="map ' +
-        (expanded ? "" : "wide") +
-        (zoom ? " zoom" : "") +
-        (section==="system" && fitScreen ? " fit-screen" : "") +
-        '" role="region" tabindex="0" aria-label="' +
-        T(v.name) +
-        '">' +
-        svg(i) +
-        "</div>" +
-        (expanded
-          ? ""
-          : '<div class="mobile">' +
-            v.edges
-              .map(
-                (k) =>
-                  '<button type="button" data-focus="' +
-                  k +
-                  '">' +
-                  (section === "system" ? '<span class="mobile-no">' + no(k) + "</span>" : no(k) + " · ") +
-                  route(edges.get(k)) +
-                  '<small style="display:block">' +
-                  T(edges.get(k).name) +
-                  "</small></button>",
-              )
-              .join("") +
-            Object.keys(bundle.layout[i].nodes)
-              .filter((id) => !v.edges.some((k) => [edges.get(k).from, edges.get(k).to].includes(id)))
-              .map((id) => button("focus", nodes.get(id).name, 'data-key="' + id + '"'))
-              .join("") +
-            "</div>")
+        '<div class="mobile">' +
+        button("expand", expanded ? "Fit diagram" : "Enlarge diagram") + "</div>" +
+        '<div class="map ' + (expanded ? "" : "wide") +
+        '" role="region" tabindex="0" aria-label="' + T(v.name) + '">' + svg(i) + "</div>" +
+        (expanded ? "" : '<div class="mobile">' +
+          v.edges.map((k) =>
+            '<button type="button" data-focus="' + k + '">' + no(k) + " · " + route(edges.get(k)) +
+            '<small style="display:block">' + T(edges.get(k).name) + "</small></button>"
+          ).join("") +
+          Object.keys(bundle.layout[i].nodes)
+            .filter((id) => !v.edges.some((k) => [edges.get(k).from, edges.get(k).to].includes(id)))
+            .map((id) => button("focus", nodes.get(id).name, 'data-key="' + id + '"')).join("") +
+          "</div>")
       );
     }
     function ledger(printing = false, subset = null) {
@@ -1129,30 +1141,10 @@
       );
     }
     function system() {
-      const v = m.views[vi];
       return (
-        '<section class="stack">' +
-        navigation.toolbar(v) +
-        map(vi) +
-        (v.note ? '<p class="muted">' + T(v.note) + "</p>" : "") +
-        '<div class="row wide">' +
-        v.edges
-          .map((k) =>
-            button(
-              "focus",
-              no(k) + " · " + edges.get(k).name,
-              'data-key="' + k + '" ' + pressed(focus === k),
-            ),
-          )
-          .join("") +
-        '</div><div id="inspect" aria-live="polite">' +
-        relate(focus) +
-        "</div>" +
-        (v.edges.length
-          ? "<h2>" + T("What each connection carries") + "</h2>" + ledger(false, v.edges)
-          : "") +
-        (v.level === "overview" ? rules() : "") +
-        "</section>"
+        '<div class="diagram-book">' + m.views.map(figure).join("") +
+        (m.rules?.length ? '<div class="book-rules">' + rules() + "</div>" : "") +
+        '</div><div id="inspect" aria-live="polite">' + relate(focus) + "</div>"
       );
     }
     let clock = 0,
@@ -1233,7 +1225,7 @@
           .join("") +
         "</div>" +
         '<div id="expected"></div>' +
-        map(i) +
+        playbackMap(i) +
         '<div id="inspect"></div></section>'
       );
     }
@@ -1813,7 +1805,7 @@
     });
     window.addEventListener("afterprint", () => $(".print").replaceChildren());
     const tabs = {
-      system: "Architecture",
+      system: "Diagrams",
       graph: "Component graph",
       ...Object.fromEntries(Object.entries(disciplines).filter(([k]) => groups[k].length)),
       links: "Connections",
@@ -1831,44 +1823,36 @@
       frame = 0;
       $("#stamp").textContent = m.version + "  /  " + m.date;
       $("#stamp").title = $("#stamp").textContent;
-      $("#title").title = m.summary;
-      $("#title").textContent = m.title;
+      $("#title").title = m.title;
+      $("#title").innerHTML = '<span class="screen">' + T(m.appName || m.title) +
+        '</span><span class="print-title">' + T(m.title) + '</span>';
       $("#summary").textContent = m.summary;
-      $("#foot").textContent = [m.note, "Architecture Diagram " + bundle.engine]
-        .filter(Boolean)
-
-        .join(" · ");
+      $("#foot").textContent = m.note || "";
+      $("#foot").parentElement.hidden = !m.note;
       $("#settings").innerHTML = navigation.theme();
       $("#panel").innerHTML = groups[section]
         ? detailed.has(section) ? engineering(groups[section][choices[section]]) : overview(section)
         : { graph: explorer.html, system, links: () => ledger(), replay: playback, cost: calculator, review }[section]();
       if (section === "graph") explorer.mount();
       if (section === "replay") paint();
-      if (section === "system") mark([focus]);
+      if (section === "system" && focus) mark([focus], navigation.sheet(focusSheet));
       navigation.update();
     }
-    function inspect(key) {
-      if(section==="graph") return explorer.focus(key);
+    function inspect(key, origin) {
+      if (section === "graph") return explorer.focus(key);
       pause();
-      if (
-        groups[section] ||
-        section === "links" ||
-        (section === "system" &&
-          !Object.hasOwn(bundle.layout[vi].nodes, key) &&
-          !Object.hasOwn(bundle.layout[vi].paths, key))
-      ) {
-        section = "system";
-        vi = bundle.layout.findIndex((g) => Object.hasOwn(g.nodes, key) || Object.hasOwn(g.paths, key));
-        focus = key;
-        render();
-      }
+      const local = origin.closest("[data-sheet]") ||
+        (origin.closest("#inspect") ? navigation.sheet(focusSheet) : null);
+      const contains = (g) => Object.hasOwn(g.nodes, key) || Object.hasOwn(g.paths, key);
+      if (groups[section] || section === "links" ||
+          (section === "system" && !contains(bundle.layout[local?.dataset.sheet ?? vi]))) {
+        navigation.scene(bundle.layout.findIndex(contains));
+        focusSheet = vi;
+      } else if (local) focusSheet = Number(local.dataset.sheet);
       focus = key;
-      mark([key]);
+      mark([key], section === "system" ? navigation.sheet(focusSheet) : null);
       $("#inspect").innerHTML = relate(key);
       $("#inspect").scrollTop = 0;
-      $$("[data-key][aria-pressed]").forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.dataset.key === key)),
-      );
 
       if (
         $("#inspect").getBoundingClientRect().top > innerHeight - 90 ||
@@ -1879,7 +1863,7 @@
     root.addEventListener("keydown", (e) => {
       if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-focus],g[data-key]")) {
         e.preventDefault();
-        inspect(e.target.dataset.focus || e.target.dataset.key);
+        inspect(e.target.dataset.focus || e.target.dataset.key, e.target);
       }
     });
     root.addEventListener("click", (e) => {
@@ -1887,7 +1871,9 @@
       if (!el) return;
       const d = el.dataset;
       if (d.act?.startsWith("nav-")) return navigation.action(d);
-      if (d.focus) return inspect(d.focus);
+      if (d.focus) return inspect(d.focus, el);
+      const sheet = el.closest("[data-sheet]");
+      if (sheet && ["fit-screen", "zoom", "expand"].includes(d.act)) return resizeFigure(sheet, d.act);
       if(d.act?.startsWith("gx-")) return explorer.action(d);
       switch (d.act) {
         case "spread":
@@ -1921,23 +1907,13 @@
           mode = d.mode;
           if (mode === "auto") document.documentElement.removeAttribute("data-theme");
           else document.documentElement.dataset.theme = mode;
-          break;
-        case "fit-screen":
-          expanded = false;
-          fitScreen = !fitScreen;
-          zoom = false;
-          break;
-        case "zoom":
-          expanded = false;
-          fitScreen = false;
-          zoom = !zoom;
-          break;
+          for (const b of $$("#settings button")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+          return;
         case "expand":
-          fitScreen = zoom = false;
           expanded = !expanded;
           break;
         case "focus":
-          return inspect(d.key);
+          return inspect(d.key, el);
         case "play":
           return play();
         case "reset":
@@ -1990,9 +1966,7 @@
           choices[section] = v;
           break;
         case "view":
-          vi = v;
-          focus = null;
-          break;
+          return navigation.scene(v);
         case "case":
           pause();
           si = v;

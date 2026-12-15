@@ -2,7 +2,7 @@
 name: architecture-diagram
 description: Build English system architecture diagrams, interactive component graphs and editable draw.io handoffs. Use for service dependencies, resource and data placement, request or Q&A traces, scenario results, release gates, and cost estimates in offline HTML.
 metadata:
-  version: "4.1.0"
+  version: "4.2.0"
 ---
 
 # Architecture Diagram
@@ -18,13 +18,13 @@ Start with what a reader needs to understand. Use the supplied examples as desig
 
 ## Help readers navigate
 
-Build the offline reader with the supplied renderer. Keep the opening diagram at its natural aspect ratio. The sidebar groups the system map, component graph and connections under **System**. **Engineering** leads to the four technical overviews. **Review** offers playback, results, costs and evidence when available. The controls come from the model. Keep them out of the editable drawing and printed sheets.
+Build the offline reader with the supplied renderer. The **Diagrams** page shows every architecture view in one continuous scroll. Keep the whole system first and follow with focused diagrams in reading order. The sidebar groups diagrams, the component graph and connections under **System**. **Engineering** leads to the four technical overviews. **Review** offers playback, results, costs and evidence when available. The controls come from the model. Keep them out of the editable drawing and printed sheets.
 
-Give every diagram a short, distinct title that makes sense in a numbered list. Put the whole system first. Arrange detail views in a useful reading order. Preserve exact component names, resource IDs and group names for search. Name each scenario by the question it answers. Use the [reader guide](reference/graph.md#navigate-the-reader) to check the sidebar, search, inspection and return path on both desktop and mobile.
+Use the app or use-case name as the reader heading. Set `appName` for a short heading when `title` includes extra context. Omit skill branding and version badges. Give every diagram a short, distinct title for the numbered index. Keep captions brief and put connection details in the expandable tables. Preserve exact component names, resource IDs and group names for search. Name each scenario by the question it answers. Use the [reader guide](reference/graph.md#navigate-the-reader) to check the sidebar, search, inspection and return path on both desktop and mobile.
 
 ## Connect components to results
 
-Use the [component graph](reference/graph.md) for interactive exploration. For a full architecture handoff, open on the complete Architecture view and offer the graph beside it. For a focused trace, set `startSection` to `graph`. Keep the complete architecture available. Let readers select a service, follow callers and dependencies, trace a request and review its outcome. Keep related services in stable positions across flows. Match each step to a reviewed connection. Distinguish designed behavior, supplied run results and measured telemetry. Show the timing basis. Include an editable results sheet only when its contents are appropriate for the drawing audience.
+Use the [component graph](reference/graph.md) for interactive exploration. For a full architecture handoff, open on the continuous Diagrams page and offer the graph beside it. For a focused trace, set `startSection` to `graph`. Keep the complete architecture available. Let readers select a service, follow callers and dependencies, trace a request and review its outcome. Keep related services in stable positions across flows. Match each step to a reviewed connection. Distinguish designed behavior, supplied run results and measured telemetry. Show the timing basis. Include an editable results sheet only when its contents are appropriate for the drawing audience.
 
 ## Compose the whole system first
 

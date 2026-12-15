@@ -1,5 +1,6 @@
 {
   "title": "Library knowledge service",
+  "appName": "Library services",
   "summary": "Readers ask questions about the library. A scheduled worker archives the published calendar and updates the search index.",
   "version": "Library · DEV · example",
   "date": "2026-01-01",
