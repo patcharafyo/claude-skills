@@ -6,7 +6,12 @@ import re
 import textwrap
 import xml.etree.ElementTree as ET
 from functools import lru_cache
-from itertools import pairwise
+try:
+    from itertools import pairwise
+except ImportError:  # Python < 3.10
+    def pairwise(it):
+        a = list(it)
+        return zip(a, a[1:])
 
 import svgkit
 from graph import result_rows

@@ -1,19 +1,21 @@
 ---
 name: architecture-diagram
-description: Build English system architecture diagrams, interactive component graphs and editable draw.io handoffs. Use for service dependencies, resource and data placement, request or Q&A traces, scenario results, release gates, and cost estimates in offline HTML.
+description: Build English system architecture diagrams, interactive component graphs, tabbed review pages and editable draw.io handoffs. Use for service dependencies, resource and data placement, request or Q&A traces, scenario results, release gates, and cost estimates in offline HTML; also for one page that compares two versions of a system (old vs new, Ver.1 vs Ver.2) or reviews it over several tabs (business, flow, sync, architecture, security, cost), for merging two architecture pages into one, and for saving every drawing of a page as one draw.io file, also from a published Claude artifact.
 metadata:
-  version: "4.2.0"
+  version: "4.4.0"
 ---
 
 # Architecture Diagram
 
-Start with what a reader needs to understand. Use the supplied examples as design references. Prepare English-only diagrams, controls, legends, scenario text and exports. Translate source prose before building and preserve resource identifiers. Do not add a language switch or package translated copies. Paths below are relative to this skill directory. Run Python 3.10+ helpers by absolute path when working elsewhere.
+Start with what a reader needs to understand. Use the supplied examples as design references. Prepare English-only diagrams, controls, legends, scenario text and exports. Translate source prose before building and preserve resource identifiers. Do not add a language switch or package translated copies. Paths below are relative to this skill directory. Run helpers by absolute path when working elsewhere: `architecture.py`, `engineering.py` and `qa.py` need Python 3.10+; `svgkit.py`, `tabpage.py` and `svgdrawio.py` run on 3.8+; `qa.py` and `qa_tabpage.py` need Playwright with Chromium.
 
 ## Choose a deliverable
 
 - **Interactive or editable** — use [the model guide](reference/model.md), [full example](examples/full-system.json) and `scripts/architecture.py`. Build diagrams, the connection table, scenario playback, evidence and editable costs from one reviewed JSON file. Provide the requested outputs. Preserve the model for updates.
+- **Tabbed review or comparison page** — use [tabbed pages](reference/tabbed.md), `scripts/tabpage.py` and [the example](examples/tabbed/build.py) when one page must answer several questions about a system: two versions side by side, a release or security review, an architecture pack for business and engineering readers. It gives numbered tabs and sections, zoomable svgkit figures framed as numbered sheets, numbers on a drawing that open their table row, a version switch, comparison, step, connection and settings tables, key figures, a Claude artifact copy, and one draw.io file of every drawing and table with a download button that also works in the artifact. Merge two pages about one system into tabs of one page rather than linking them.
 - **Classic single-page document** — use [classic layout](reference/classic.md), [geometry](reference/primitives.md), `template.html` and `scripts/svgkit.py` for a carefully composed overview, legend, numbered table and detailed zoom-ins. Use `page(..., artifact=False)` for an ordinary file. Keep existing classic pages compatible. Pick this for bespoke geometry or a script-free static diagram.
 - **Repository or deployment review** — [evidence guide](reference/evidence.md) covers offline discovery, snapshot comparison, drift and change reporting. Treat discovery as leads. Read the files behind each architectural claim.
+- **draw.io from an existing page or script** — `python3 scripts/svgdrawio.py BUILD.py -o OUT.drawio --zip` writes every svgkit drawing a build script makes (tabbed, classic or drawings alone) to one editable draw.io file, boxes nested in their zones and arrows attached; `svgdrawio.export()` does the same in one call. See [draw.io from any project](reference/tabbed.md#drawio-from-any-project).
 - **Delivery** — [checks and publishing](reference/delivery.md) covers validation, local HTML, embedded readers, private Sites and draw.io. Build locally unless publication is requested. A generic example belongs in a public skill. Keep real traces, pricing ledgers, infrastructure names and private deployment records inside their intended audience.
 
 ## Help readers navigate

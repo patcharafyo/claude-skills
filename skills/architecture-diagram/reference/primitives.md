@@ -35,7 +35,7 @@ empty band at the bottom (last zone ends 4–20 units above the viewBox bottom).
 - Label at (x+16, y+22). Optional note right-aligned at (x+width−16, y+22).
 - First box inside starts at y+34. Inner padding 16–20 on each side.
 - Outer gutter 20 from the canvas edge. Gap between zones ≥ 40 (room for an arrow + label).
-- A zone inside a zone (e.g. "Application core") uses rx 11 and the same label offsets.
+- A zone inside a zone (e.g. "Application core") uses rx 11, class `zone in` (lighter fill, dotted rim) and the same label offsets.
 
 ## Box: one component
 
@@ -182,6 +182,9 @@ halos=[x1, x2])` draws them.
 ```
 
 - Centre on the edge (cx/cy on the line), number baseline = cy+4.
+- Add `hot` on an accent edge and `dash` on a dashed one (`class="badge hot"`), so the number has its line's colour.
+  svgkit does this and wraps each arrow and badge in a group with `data-n`, which lets a tabbed page open the table
+  row from the number.
 - On a vertical edge with a label, put the badge on the line and the label 36 right
   of it. On a horizontal edge, put the badge at the midpoint between the two labels.
 - Numbers follow the request's path. Twin connections (same meaning) may share a number.

@@ -75,11 +75,13 @@ class Diagram:
         self.w, self.h, self.aria, self.sfx = width, height, aria, sfx
         self.zones, self.legend_parts, self.boxes, self.edges, self.badges = [], [], [], [], []
         self.icons_used = set()
+        self.ops = []          # what was drawn, in order: svgdrawio.py rebuilds the drawing in draw.io from it
+        self.flow_used = False  # step(), layer() or drop() was used: page() then adds FLOW_CSS
 
     # ── zones ──────────────────────────────────────────────────────────
     def zone(self, x, y, w, h, label, note=None, inner=False):
         """A deployment boundary. inner=True for a zone inside a zone (rx 11)."""
-        p = [f'<rect class="zone" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="{11 if inner else 14}"/>',
+        p = [f'<rect class="zone{" in" if inner else ""}" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="{11 if inner else 14}"/>',
              f'<text class="z" x="{_fmt(x + 16)}" y="{_fmt(y + 22)}">{esc(label)}</text>']
         if note:
             p.append(f'<text class="s" x="{_fmt(x + w - 16)}" y="{_fmt(y + 22)}" text-anchor="end">{esc(note)}</text>')
@@ -168,6 +170,74 @@ class Diagram:
         self.boxes.append("".join(f'<text class="t" x="{_fmt(x)}" y="{_fmt(y + 18 * i)}">{esc(l)}</text>'
                                   for i, l in enumerate(lines)))
 
+    # ── flow parts: numbered steps, platform layers, dashed (not used) boxes ──
+    def step(self, x, y, w, h, n, title, subs=(), hot=False, kind="box", icon=None):
+        """A box with a numbered badge at its top-left and left-aligned text (a step in a flow).
+        kind="drop" draws it dashed and dim: not used, done by hand, or outside the team."""
+        self.ops.append(("box", (x, y, w, h, f"{n} · {title}" if n is not None else title, tuple(subs), hot, icon),
+                         {"dashed": kind == "drop"}))
+        self.flow_used = True
+        cls = "hot" if hot else ("drop" if kind == "drop" else "box")
+        p = [f'<rect class="{cls}" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="10"/>']
+        tx = x + 16
+        if n is not None:
+            p.append(_group("bdg s", n, f'<circle class="badge{" hot" if hot else ""}" cx="{_fmt(x + 22)}" cy="{_fmt(y + 22)}" r="11"/>'
+                                         f'<text class="n" x="{_fmt(x + 22)}" y="{_fmt(y + 26)}">{n}</text>'))
+            tx = x + 42
+        p.append(f'<text class="t" x="{_fmt(tx)}" y="{_fmt(y + 27)}">{esc(title)}</text>')
+        for i, s in enumerate(subs):
+            p.append(f'<text class="s{" dim" if kind == "drop" else ""}" x="{_fmt(x + 16)}" y="{_fmt(y + 50 + 17 * i)}">{esc(s)}</text>')
+            if text_w(s, "s") > w - 28:
+                _warn(f"step '{title}': '{s}' too wide for {w}")
+        if text_w(title, "t") > w - (tx - x) - 12:
+            _warn(f"step title '{title}' too wide for {w}")
+        if subs and 50 + 17 * (len(subs) - 1) + 8 > h:
+            _warn(f"step '{title}' too short ({h}) for {len(subs)} lines")
+        if icon:
+            p.append(self.icon_tile(x, y, w, icon, hot))
+        self.boxes.append(_group("stp", n, "\n".join(p)))
+
+    def layer(self, x, y, w, h, n, title, subs, chips, hot=False, kind="box", chip_cols=3, chip_h=44, head_w=300):
+        """A platform layer: number, title and lines on the left, capability chips on the right."""
+        self.ops.append(("panel", (x, y, w, h, f"{n} · {title}", hot, None), {"lines": tuple(subs), "dashed": kind == "drop"}))
+        self.flow_used = True
+        cls = "hot" if hot else ("drop" if kind == "drop" else "box")
+        p = [f'<rect class="{cls}" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="12"/>',
+             _group("bdg s", n, f'<circle class="badge{" hot" if hot else ""}" cx="{_fmt(x + 28)}" cy="{_fmt(y + 30)}" r="13"/>'
+                                f'<text class="n big" x="{_fmt(x + 28)}" y="{_fmt(y + 35)}">{n}</text>'),
+             f'<text class="lt" x="{_fmt(x + 52)}" y="{_fmt(y + 36)}">{esc(title)}</text>']
+        for i, s in enumerate(subs):
+            cls_s = "s" + (" th" if any("\u0e00" <= ch <= "\u0e7f" for ch in s) else "") + (" dim" if kind == "drop" else "")
+            p.append(f'<text class="{cls_s}" x="{_fmt(x + 20)}" y="{_fmt(y + 62 + 18 * i)}">{esc(s)}</text>')
+        self.boxes.append(_group("stp", n, "\n".join(p)))
+        if chips:
+            self.chips(x + head_w, y + 22, w - head_w - 18, chips, cols=chip_cols, h=chip_h)
+
+    def drop(self, x, y, w, h, title, sub=None):
+        """A dashed chip: a source or a part that is not connected, not used, or outside the team."""
+        self.ops.append(("box", (x, y, w, h, title, (sub,) if sub else ()), {"dashed": True}))
+        self.flow_used = True
+        mid = x + w / 2
+        p = [f'<rect class="drop" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="9"/>']
+        if sub:
+            p += [f'<text class="ct m dim" x="{_fmt(mid)}" y="{_fmt(y + h / 2 - 3)}">{esc(title)}</text>',
+                  f'<text class="cs m" x="{_fmt(mid)}" y="{_fmt(y + h / 2 + 13)}">{esc(sub)}</text>']
+        else:
+            p.append(f'<text class="ct m dim" x="{_fmt(mid)}" y="{_fmt(y + h / 2 + 4.5)}">{esc(title)}</text>')
+        self.boxes.append("".join(p))
+
+    def legend_boxes(self, x, y, rows):
+        """Legend rows for box kinds (hot, drop, box) under an edge legend: rows of (kind, text)."""
+        self.ops.append(("legend_boxes", (x, y, tuple(rows)), {}))
+        self.flow_used = True
+        p = []
+        for kind, text in rows:
+            cls = {"hot": "hot", "drop": "drop", "box": "box"}[kind]
+            p += [f'<rect class="{cls}" x="{_fmt(x)}" y="{_fmt(y - 9)}" width="42" height="18" rx="5"/>',
+                  f'<text class="l" x="{_fmt(x + 54)}" y="{_fmt(y + 4)}">{esc(text)}</text>']
+            y += 26
+        self.legend_parts.append("\n".join(p))
+
     # ── edges, labels, badges ──────────────────────────────────────────
     def _m(self, kind):
         return {"edge": "a", "edge-hot": "h", "edge-dash": "d"}[kind] + self.sfx
@@ -199,9 +269,9 @@ class Diagram:
         if below:
             bx, by = below_at or (mx, y1 + 28)
             out.append(f'<text class="l m" x="{_fmt(bx)}" y="{_fmt(by)}">{esc(below)}</text>')
-        self.edges.append("\n".join(out))
+        self.edges.append(_group("e", n, "\n".join(out)))
         if n is not None:
-            self.badge(*(n_at or (mx, my if not horiz or not label else y1)), n)
+            self.badge(*(n_at or (mx, my if not horiz or not label else y1)), n, kind)
 
     def path(self, d, kind="edge", both=False, label=None, label_at=None, n=None, n_at=None, halos=()):
         """An edge with corners: d uses only M, H and V (at most two bends). halos: (x, y) points."""
@@ -210,12 +280,12 @@ class Diagram:
         m = self._m(kind)
         ms = f' marker-start="url(#{m})"' if both else ""
         out = [self.halo(x, y, vertical=v) for x, y, v in [(h[0], h[1], h[2] if len(h) > 2 else False) for h in halos]]
-        out.append(f'<path class="{kind}" d="{d}"{ms} marker-end="url(#{m})"/>')
+        out.append(f'<path class="{kind}" d="{round_path(d)}"{ms} marker-end="url(#{m})"/>')
         if label:
             out.append(f'<text class="l m" x="{_fmt(label_at[0])}" y="{_fmt(label_at[1])}">{esc(label)}</text>')
-        self.edges.append("\n".join(out))
+        self.edges.append(_group("e", n if n_at else None, "\n".join(out)))
         if n is not None and n_at:
-            self.badge(*n_at, n)
+            self.badge(*n_at, n, kind)
 
     def label(self, x, y, text, anchor="middle"):
         a = {"middle": ' text-anchor="middle"', "end": ' text-anchor="end"', "start": ""}[anchor]
@@ -228,9 +298,11 @@ class Diagram:
             return f'<line class="halo" x1="{_fmt(x)}" y1="{_fmt(y - 4)}" x2="{_fmt(x)}" y2="{_fmt(y + 4)}"/>'
         return f'<line class="halo" x1="{_fmt(x - 4)}" y1="{_fmt(y)}" x2="{_fmt(x + 4)}" y2="{_fmt(y)}"/>'
 
-    def badge(self, cx, cy, n):
-        self.badges.append(f'<circle class="badge" cx="{_fmt(cx)}" cy="{_fmt(cy)}" r="10"/>'
-                           f'<text class="n" x="{_fmt(cx)}" y="{_fmt(cy + 4)}">{n}</text>')
+    def badge(self, cx, cy, n, kind="edge"):
+        """A number on a line. kind: the line's kind, so the badge has its colour (accent on edge-hot, muted on edge-dash)."""
+        tone = {"edge-hot": " hot", "edge-dash": " dash"}.get(kind, "")
+        self.badges.append(_group("bdg", n, f'<circle class="badge{tone}" cx="{_fmt(cx)}" cy="{_fmt(cy)}" r="10"/>'
+                                            f'<text class="n" x="{_fmt(cx)}" y="{_fmt(cy + 4)}">{n}</text>'))
 
     def legend(self, x, y, rows, badge_text="Numbered in the table below"):
         """rows: list of (kind, text) with kind edge, edge-hot or edge-dash. List only kinds you use."""
@@ -247,10 +319,14 @@ class Diagram:
 
     # ── output ─────────────────────────────────────────────────────────
     def svg(self):
+        if not getattr(self, "_checked", False):  # once per drawing: labels on lines, arrows through boxes
+            self._checked = True
+            for msg in collisions(self):
+                _warn(f"{self.aria.split('.')[0][:48]}: {msg}")
         s = self.sfx
         defs = ("<defs>" + "".join(
             f'<marker id="{k}{s}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-            f'orient="auto-start-reverse"><path class="{c}" d="M0 1 L9 5 L0 9 Z"/></marker>'
+            f'orient="auto-start-reverse"><path class="{c}" d="M0 1 L9.5 5 L0 9 L2.4 5 Z"/></marker>'
             for k, c in [("a", "marker-ink"), ("h", "marker-hot"), ("d", "marker-muted")]) + "</defs>")
         body = "\n".join(["<!-- Zones -->"] + self.zones + ["<!-- Legend -->"] + self.legend_parts +
                          ["<!-- Boxes -->"] + self.boxes + ["<!-- Edges -->"] + self.edges +
@@ -261,6 +337,170 @@ class Diagram:
     def figure(self, caption, region="Diagram, scrollable", hint="Scroll sideways to see the whole diagram."):
         return (f'<figure>\n<div class="scroll" tabindex="0" role="region" aria-label="{esc(region)}">\n{self.svg()}\n</div>\n'
                 f'<p class="hint">{hint}</p>\n<figcaption>{caption}</figcaption>\n</figure>')
+
+
+def _group(cls, n, body):
+    """One drawn part in a group. data-n is its number (an arrow's badge, a step), so a page script can find
+    arrow 7 or step 3: tabpage.js shows that row of the table beside the number and lifts the line."""
+    num = f' data-n="{_html.escape(str(n))}"' if n is not None else ""
+    return f'<g class="{cls}"{num}>{body}</g>'
+
+
+def round_path(d, r=9):
+    """An M/H/V path with its corners rounded (radius r, less on a short leg). Drawn only: Diagram.ops keeps the
+    plain path, so the overlap check and the draw.io export still see straight legs."""
+    runs = []
+    for seg_a, seg_b in _segments(d):
+        if runs and runs[-1][-1] == seg_a:
+            runs[-1].append(seg_b)
+        else:
+            runs.append([seg_a, seg_b])
+    if not runs:
+        return d
+    out = []
+    for pts in runs:
+        pts = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
+        out.append(f"M{_fmt(pts[0][0])} {_fmt(pts[0][1])}")
+        for a, b, c in zip(pts, pts[1:], pts[2:]):
+            la = abs(b[0] - a[0]) + abs(b[1] - a[1])
+            lc = abs(c[0] - b[0]) + abs(c[1] - b[1])
+            straight = (a[0] == b[0] == c[0]) or (a[1] == b[1] == c[1])
+            k = 0 if straight else min(r, la / 2, lc / 2)
+            if k < 1:
+                out.append(f"L{_fmt(b[0])} {_fmt(b[1])}")
+                continue
+            p1 = (b[0] + (a[0] - b[0]) / la * k, b[1] + (a[1] - b[1]) / la * k)
+            p2 = (b[0] + (c[0] - b[0]) / lc * k, b[1] + (c[1] - b[1]) / lc * k)
+            out.append(f"L{_fmt(p1[0])} {_fmt(p1[1])} Q{_fmt(b[0])} {_fmt(b[1])} {_fmt(p2[0])} {_fmt(p2[1])}")
+        out.append(f"L{_fmt(pts[-1][0])} {_fmt(pts[-1][1])}")
+    return " ".join(out)
+
+
+def _recorded(fn, as_name):
+    def wrap(self, *a, **k):
+        self.ops.append((as_name, a, k))
+        return fn(self, *a, **k)
+    wrap.__name__, wrap.__doc__ = fn.__name__, fn.__doc__
+    return wrap
+
+
+# Each call is kept in Diagram.ops, so svgdrawio.py can rebuild the drawing as editable draw.io cells.
+# chip_list is kept as a box with lines, label as free text; step, layer and drop record themselves.
+for _name, _as in (("zone", "zone"), ("box", "box"), ("panel", "panel"), ("chips", "chips"), ("chip_list", "box"),
+                   ("edge", "edge"), ("path", "path"), ("label", "text"), ("legend", "legend")):
+    setattr(Diagram, _name, _recorded(getattr(Diagram, _name), _as))
+
+
+# ── overlap check ──────────────────────────────────────────────────────
+_NAMES = {"edge": ("x1", "y1", "x2", "y2", "kind", "both", "label", "label_at", "below", "below_at", "n", "n_at"),
+          "path": ("d", "kind", "both", "label", "label_at", "n", "n_at"),
+          "text": ("x", "y", "text", "anchor"), "box": ("x", "y", "w", "h", "title"),
+          "legend": ("x", "y", "rows", "badge_text")}
+
+
+def _bind(name, a, k):
+    return dict(zip(_NAMES[name], a), **k)
+
+
+def _segments(d):
+    pts, x, y = [], 0.0, 0.0
+    for cmd, val in re.findall(r"([MHV])\s*(-?[\d.]+(?:[\s,]+-?[\d.]+)?)", d):
+        nums = [float(v) for v in re.split(r"[\s,]+", val.strip())]
+        if cmd == "M":
+            x, y = nums[0], nums[1] if len(nums) > 1 else y
+            pts.append([(x, y)])
+            continue
+        x, y = (nums[0], y) if cmd == "H" else (x, nums[0])
+        pts[-1].append((x, y))
+    return [(a, b) for run in pts for a, b in zip(run, run[1:])]
+
+
+def _hits(seg, r):
+    """Does segment seg = ((x1, y1), (x2, y2)) enter the open rectangle r = (x0, y0, x1, y1)? (Liang-Barsky)"""
+    (x1, y1), (x2, y2) = seg
+    dx, dy, t0, t1 = x2 - x1, y2 - y1, 0.0, 1.0
+    for p, q in ((-dx, x1 - r[0]), (dx, r[2] - x1), (-dy, y1 - r[1]), (dy, r[3] - y1)):
+        if p == 0:
+            if q <= 0:
+                return False
+        else:
+            t = q / p
+            if p < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+    return t0 < t1
+
+
+def _text_box(x, y, text, anchor="middle"):
+    w = text_w(text, "l") * 0.85
+    x0 = x - w / 2 if anchor == "middle" else x - w if anchor == "end" else x
+    return (x0, y - 10, x0 + w, y + 2)
+
+
+def _meets(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def collisions(d):
+    """Places where the drawing will look wrong although every box fits its text: a label on a line or on another
+    label, a label over a box, an arrow through a box or through the legend. Read from d.ops; returns messages."""
+    segs, texts, boxes = [], [], []
+    for name, a, k in getattr(d, "ops", []):
+        if name not in _NAMES:
+            continue
+        v = _bind(name, a, k)
+        if name == "edge":
+            x1, y1, x2, y2 = v["x1"], v["y1"], v["x2"], v["y2"]
+            me = f"arrow ({x1:g},{y1:g})→({x2:g},{y2:g})"
+            segs.append((((x1, y1), (x2, y2)), me))
+            if v.get("label"):
+                if y1 == y2:
+                    lx, ly = v.get("label_at") or ((x1 + x2) / 2, y1 - 15)
+                    texts.append((_text_box(lx, ly, v["label"]), v["label"], me))
+                else:
+                    lx, ly = v.get("label_at") or (x1 + (36 if v.get("n") is not None else 12), (y1 + y2) / 2 + 4)
+                    texts.append((_text_box(lx, ly, v["label"], "end" if lx < x1 else "start"), v["label"], me))
+            if v.get("below"):
+                bx, by = v.get("below_at") or ((x1 + x2) / 2, y1 + 28)
+                texts.append((_text_box(bx, by, v["below"]), v["below"], me))
+        elif name == "path":
+            me = f"arrow '{v['d']}'"
+            segs += [(sg, me) for sg in _segments(v["d"])]
+            if v.get("label") and v.get("label_at"):
+                texts.append((_text_box(*v["label_at"], v["label"]), v["label"], me))
+        elif name == "text":
+            texts.append((_text_box(v["x"], v["y"], v["text"], v.get("anchor", "middle")), v["text"], None))
+        elif name == "box":
+            boxes.append(((v["x"] + 3, v["y"] + 3, v["x"] + v["w"] - 3, v["y"] + v["h"] - 3), plain_text(v.get("title", ""))))
+        elif name == "legend":
+            rows = v.get("rows") or ()
+            wide = max([text_w(t, "l") for _, t in rows] + [text_w(v.get("badge_text") or "", "l")]) * 0.85
+            n = len(rows) + (1 if v.get("badge_text", "Numbered in the table below") else 0)
+            boxes.append(((v["x"], v["y"] - 12, v["x"] + 54 + wide, v["y"] + 26 * n + 8), "the legend"))
+    out = []
+    for r, t, own in texts:
+        for sg, who in segs:
+            if who != own and _hits(sg, r):
+                out.append(f"label '{plain_text(t)}' sits on {who}")
+                break
+        for br, title in boxes:
+            if _meets(r, br):
+                out.append(f"label '{plain_text(t)}' overlaps box '{title}'")
+                break
+    for i, (r, t, _) in enumerate(texts):
+        for r2, t2, _ in texts[i + 1:]:
+            if _meets(r, r2):
+                out.append(f"labels '{plain_text(t)}' and '{plain_text(t2)}' overlap")
+    for sg, who in segs:
+        for br, title in boxes:
+            if _hits(sg, br):
+                out.append(f"{who} runs through box '{title}'")
+    return list(dict.fromkeys(out))
+
+
+def plain_text(s):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", str(s))).strip()
 
 
 # ── icons ──────────────────────────────────────────────────────────────
@@ -308,6 +548,40 @@ ICON_CSS = """
   .tile-hot { fill: var(--box); stroke: var(--accent); stroke-width: 1.3; }
   .gi { color: var(--ink); }
   .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }"""
+FLOW_CSS = """
+  /* Flow parts (step, layer, drop): layer titles, big layer numbers, Thai lines, dashed boxes and dim text */
+  svg text.lt { font-size: 16px; font-weight: 700; }
+  svg text.n.big { font-size: 13px; }
+  svg text.th { font-size: 12px; }
+  svg .drop { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  svg text.dim { fill: var(--muted); }"""
+
+
+def artifact_style(style, accent, keep=(), note=True):
+    """The template's style block made ready for a Claude artifact: the chosen preset on the bare :root rule (an
+    artifact has no <html> tag to carry data-accent), other presets the page still uses kept, safe-area gutters."""
+    if accent not in ACCENTS:
+        raise ValueError("an artifact needs a preset accent; paste a brand rule by hand")
+    l, ls, d, ds = ACCENTS[accent]
+    extra = ""
+    for k in keep:
+        ol, ols, od, ods = ACCENTS[k]
+        extra += rf'\1:root[data-accent="{k}"]    {{ --accent-l: {ol}; --accent-soft-l: {ols}; --accent-d: {od}; --accent-soft-d: {ods}; }}'
+    style, n = re.subn(r"(\n\s*):root\s*\{ --accent-l:[^}]*\}",
+                       rf"\1:root                          {{ --accent-l: {l}; --accent-soft-l: {ls}; --accent-d: {d}; --accent-soft-d: {ds}; }}"
+                       + (f"  /* {accent}, set for this page */" if note else "") + extra, style, count=1)
+    if n != 1:
+        raise ValueError("style block has no :root accent rule")
+    for a, b in [("main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 64px; }",
+                  "main { max-width: 1240px; margin: 0 auto; padding-block: 40px 64px; "
+                  "padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }"),
+                 ("main { padding: 28px 16px 48px; }",
+                  "main { padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); "
+                  "padding-right: max(16px, env(safe-area-inset-right, 0px)); }"),
+                 ("main { max-width: none; padding: 0; }", "main { max-width: none; padding-block: 0; }")]:
+        style = style.replace(a, b)
+    return style
+
 
 
 def page(title, h1, lede, sections, rules, footer, accent="blue", artifact=True, diagrams=()):
@@ -320,24 +594,10 @@ def page(title, h1, lede, sections, rules, footer, accent="blue", artifact=True,
     used = set().union(*[d.icons_used for d in diagrams]) if diagrams else set()
     if used:
         style = style.replace("</style>", ICON_CSS + "\n</style>")
+    if any(getattr(d, "flow_used", False) for d in diagrams):
+        style = style.replace("</style>", FLOW_CSS + "\n</style>")
     if artifact:
-        if accent not in ACCENTS:
-            raise ValueError("artifact=True needs a preset accent; paste a brand rule by hand")
-        l, ls, d, ds = ACCENTS[accent]
-        ol, ols, od, ods = ACCENTS["blue"]
-        keep_blue = ("" if accent == "blue" else
-                       rf'\1:root[data-accent="blue"]    {{ --accent-l: {ol}; --accent-soft-l: {ols}; --accent-d: {od}; --accent-soft-d: {ods}; }}')
-        # An Artifact has no <html> tag to carry data-accent, so the chosen preset goes on the bare :root rule.
-        style = re.sub(r"(\n\s*):root\s*\{ --accent-l:[^}]*\}",
-                       rf"\1:root                          {{ --accent-l: {l}; --accent-soft-l: {ls}; --accent-d: {d}; --accent-soft-d: {ds}; }}  /* {accent}, set for this page */"
-                       + keep_blue, style, count=1)
-        style = style.replace("main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 64px; }",
-                              "main { max-width: 1240px; margin: 0 auto; padding-block: 40px 64px; "
-                              "padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }")
-        style = style.replace("main { padding: 28px 16px 48px; }",
-                              "main { padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); "
-                              "padding-right: max(16px, env(safe-area-inset-right, 0px)); }")
-        style = style.replace("main { max-width: none; padding: 0; }", "main { max-width: none; padding-block: 0; }")
+        style = artifact_style(style, accent, keep=() if accent == "blue" else ("blue",))
     body = [f'<div class="page-head">\n<h1>{h1}</h1>\n{switch}\n</div>', f'<p class="lede">{lede}</p>']
     for h2, content in sections:
         body.append(f"<h2>{h2}</h2>\n{content}")

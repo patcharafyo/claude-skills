@@ -32,7 +32,7 @@ readable. Zoom-ins carry no badges; their caption and the table explain them.
 
 Keep these meanings fixed so every diagram reads the same way.
 
-- **Zone** (`.zone`): where it runs. Group services that share a boundary. Nest related zones and use the named resource group and environment where known.
+- **Zone** (`.zone`): where it runs. Group services that share a boundary. Nest related zones and use the named resource group and environment where known. Zones are quiet on purpose (a tinted fill, a light rim, a muted label) so boxes stand in front; a zone inside a zone (`.zone.in`) is lighter with a dotted rim.
 - **Box** (`.box`): one component. A title, and a subtitle of 2–4 facts joined by " · ".
 - **Highlighted box** (`.hot`): the 1–3 components the story is about.
 - **Chips** (`.chip`): alternatives ("one chosen per task") or instances (Project A, B).
@@ -40,7 +40,7 @@ Keep these meanings fixed so every diagram reads the same way.
 - **Solid arrow** (`.edge`): used while the system runs.
 - **Dashed arrow** (`.edge-dash`): used only when deploying or starting.
 - **Accent arrow** (`.edge-hot`): the highlighted component's paths in and out.
-- **Badge** (`.badge`): a number that matches one table row.
+- **Badge** (`.badge`): a number that matches one table row. It takes its line's colour: `.badge.hot` on an accent arrow, `.badge.dash` on a dashed one (svgkit sets this).
 
 - **Icon tile** (`.tile`, `.tile-hot`): a small icon on a box's top-right corner that says
   what kind of thing it is. Optional; see Icons.
@@ -188,3 +188,12 @@ your reply if the colour had to be darkened or lightened noticeably.
 
 When reporting, name the output file, the accent used, and anything you left out of
 the diagram on purpose.
+
+## Flow parts and draw.io for a classic page
+
+`Diagram` also draws flow parts: `step()` (a numbered step box), `layer()` (a platform layer with chips), `drop()`
+(a dashed box for something unused, manual or outside the team) and `legend_boxes()`; `page()` adds their styles.
+Every `Diagram` records its calls in `d.ops`, so `scripts/svgdrawio.py` turns the page's drawings into one editable
+draw.io file. Quickest: `python3 <skill>/scripts/svgdrawio.py build.py -o page.drawio --zip` (one sheet per drawing,
+titled by its section); in code, `svgdrawio.export([(title, d, caption), …], path, tables=[…])`; sheet by sheet,
+`Book`. Start and end each arrow on a box edge so draw.io can attach it. See [draw.io from any project](tabbed.md#drawio-from-any-project).
